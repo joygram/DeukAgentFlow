@@ -39,7 +39,17 @@ agent-flow init
 4. 흐트러질 때 = 아래 두 스킬 호출만 하면 됨.
 
 - 다음 세션 = “현재 티켓 이어서 진행”.
-- 업데이트 = 전역 패키지 갱신 후 `agent-flow init` 재실행.
+
+### 업데이트
+
+```bash
+npm install -g deuk-agent-flow@latest
+agent-flow --version
+agent-flow init
+```
+
+- `init` 재실행 = 프로젝트마다 규칙과 스킬을 새 버전으로 갱신.
+- 릴리스 = [GitHub 릴리스](https://github.com/joygram/DeukAgentFlow/releases).
 
 ## 흐트러질 때
 

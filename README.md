@@ -39,7 +39,17 @@ agent-flow init
 4. When things drift = just invoke the two skills below.
 
 - Next session = “Continue the current ticket”.
-- Update = upgrade the global package, then rerun `agent-flow init`.
+
+### Update
+
+```bash
+npm install -g deuk-agent-flow@latest
+agent-flow --version
+agent-flow init
+```
+
+- Rerun `init` in each project: rules and skills move to the new version.
+- Releases: [GitHub releases](https://github.com/joygram/DeukAgentFlow/releases).
 
 ## When things drift
 
