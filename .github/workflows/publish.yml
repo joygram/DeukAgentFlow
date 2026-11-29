@@ -28,8 +28,8 @@ jobs:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
 
-      # trusted publishing needs npm 11.5.1 or later
-      - run: npm install -g npm@latest
+      # trusted publishing needs npm 11.5.1 or later. npm 12 needs node 22.22+, .nvmrc = 22.17
+      - run: npm install -g npm@^11.5.1
 
       - name: The tag is the package version
         if: github.event_name == 'release'
