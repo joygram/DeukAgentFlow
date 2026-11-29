@@ -9,7 +9,7 @@
 사용자가 승인 의사를 보낸 뒤에만 다음 게이트를 실행합니다.
 
 ```bash
-deuk-agent-flow ticket move \
+agent-flow ticket move \
   --id {{TICKET_ID}} \
   --phase 2 \
   --approval approved \

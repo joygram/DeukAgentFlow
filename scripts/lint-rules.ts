@@ -37,7 +37,7 @@ const RULE_CHECKS = [
     test: (rules) => hasAll(rules, [
       /## Mandatory Gate/i,
       /confirm an active ticket exists or create one/i,
-      /deuk-agent-flow ticket create/i,
+      /agent-flow ticket create/i,
       /Ticket-exempt/i
     ])
   },
@@ -67,7 +67,7 @@ const RULE_CHECKS = [
       return hasAll(precedence, [
         /Generated pointers\/spokes/i,
         /Locator only/i,
-        /deuk-agent-flow rules` output/i,
+        /agent-flow rules` output/i,
         /All active rules for this session/i
       ]);
     }
@@ -207,7 +207,7 @@ export function auditRules(cwd = process.cwd()) {
     });
   }
 
-  if (!hasAny(rules, [/reading the output of `deuk-agent-flow rules`/i])) {
+  if (!hasAny(rules, [/reading the output of `agent-flow rules`/i])) {
     violations.push({ code: "DR-RULES-01", message: cliText("lint.rules.printsCurrentBody") });
   }
 

@@ -398,7 +398,7 @@ export class AgentFlowCommandCenter {
   async loadSkills(): Promise<Array<{ id: string; installed: boolean; exposed: string[]; summary?: string; body?: string; category?: string; source?: 'user' | 'bundled' }>> {
     const snapshot = this.model.getSnapshot();
     const cwd = snapshot.workspacePath || undefined;
-    const { output, exitCode } = await this.executeShellCommand('deuk-agent-flow skill list --json', cwd, false);
+    const { output, exitCode } = await this.executeShellCommand('agent-flow skill list --json', cwd, false);
     if (exitCode !== 0) return [];
     try {
       const start = output.indexOf('[');
@@ -418,7 +418,7 @@ export class AgentFlowCommandCenter {
   async runSkillAction(action: 'add' | 'remove' | 'expose' | 'unexpose', skillId: string, platform?: string): Promise<void> {
     const snapshot = this.model.getSnapshot();
     const cwd = snapshot.workspacePath || undefined;
-    const parts = ['deuk-agent-flow', 'skill', action, '--skill', shellArg(skillId)];
+    const parts = ['agent-flow', 'skill', action, '--skill', shellArg(skillId)];
     if (platform) parts.push('--platform', shellArg(platform));
     parts.push('--non-interactive');
     await this.executeShellCommand(parts.join(' '), cwd, false);
@@ -463,7 +463,7 @@ export class AgentFlowCommandCenter {
     const userPath = path.join(this.userSkillsDir(), skillId, 'SKILL.md');
     if (!fs.existsSync(userPath)) {
       // CLI fork 로 전역 사용자 디렉토리에 복사.
-      const command = `deuk-agent-flow skill fork --skill ${shellArg(skillId)} --non-interactive`;
+      const command = `agent-flow skill fork --skill ${shellArg(skillId)} --non-interactive`;
       const { exitCode, output } = await this.executeShellCommand(command, cwd, false);
       if (exitCode !== 0 || !fs.existsSync(userPath)) {
         const detail = output.trim() ? ` (${output.trim().slice(0, 200)})` : '';
@@ -506,7 +506,7 @@ export class AgentFlowCommandCenter {
   }
 
   private createCliCommand(kind: 'guard' | 'context', snapshot: AgentFlowSnapshot): string {
-    const base = 'deuk-agent-flow';
+    const base = 'agent-flow';
     const topic = snapshot.activeTicket?.id ?? '';
     switch (kind) {
       case 'guard':
@@ -518,7 +518,7 @@ export class AgentFlowCommandCenter {
   }
 
   private createTicketLifecycleCommand(action: TicketLifecycleAction, ticketId: string): string {
-    return `deuk-agent-flow ticket ${action} --topic ${shellArg(ticketId)} --non-interactive --compact`;
+    return `agent-flow ticket ${action} --topic ${shellArg(ticketId)} --non-interactive --compact`;
   }
 
   async openGlobalConfig(): Promise<void> {
@@ -539,18 +539,18 @@ export class AgentFlowCommandCenter {
 
     const commands: string[] = [];
     if (typeof settings.scmIgnoreDeukAgent === 'boolean') {
-      commands.push(`deuk-agent-flow config set scmIgnoreDeukAgent ${settings.scmIgnoreDeukAgent ? 'true' : 'false'}`);
-      commands.push(`deuk-agent-flow config set shareTickets ${settings.scmIgnoreDeukAgent ? 'false' : 'true'}`);
+      commands.push(`agent-flow config set scmIgnoreDeukAgent ${settings.scmIgnoreDeukAgent ? 'true' : 'false'}`);
+      commands.push(`agent-flow config set shareTickets ${settings.scmIgnoreDeukAgent ? 'false' : 'true'}`);
     }
     if (settings.ticketLanguage) {
-      commands.push(`deuk-agent-flow config set docsLanguage ${shellArg(settings.ticketLanguage)}`);
+      commands.push(`agent-flow config set docsLanguage ${shellArg(settings.ticketLanguage)}`);
     }
     if (typeof settings.mcpEnabled === 'boolean') {
-      commands.push(`deuk-agent-flow config set mcpEnabled ${settings.mcpEnabled ? 'true' : 'false'}`);
+      commands.push(`agent-flow config set mcpEnabled ${settings.mcpEnabled ? 'true' : 'false'}`);
     }
     if (typeof settings.mcpAddress === 'string') {
       const mcpAddress = settings.mcpAddress.trim() || DEFAULT_DEUK_AI_CONTEXT_MCP_ADDRESS;
-      commands.push(`deuk-agent-flow config set mcpAddress ${shellArg(mcpAddress)}`);
+      commands.push(`agent-flow config set mcpAddress ${shellArg(mcpAddress)}`);
     }
     if (commands.length === 0) {
       return;
@@ -855,7 +855,7 @@ export class AgentFlowCommandCenter {
           <div class="brand">
             <img src="${iconUri}" alt="Deuki" />
             <div>
-              <div class="eyebrow">Deuk Agent Flow</div>
+              <div class="eyebrow">Agent Flow</div>
               <h1>AgentFlow Panel</h1>
               <div class="version-line">VSIX <strong>${escapeHtml(version)}</strong></div>
             </div>

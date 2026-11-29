@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { CliOpts, makePath, resolvePackageRoot } from "./cli-utils.js";
-import { listNarrativeRows, NarrativeRow } from "./integrity-narrative-db.js";
+import { listNarrativeRows, NarrativeRow } from "./integrity-narrative-store.js";
 import { proseOnly } from "./markdown-prose-spans.js";
 
 const SEED_FILE = "narrative.seed.jsonl";

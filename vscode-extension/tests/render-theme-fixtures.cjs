@@ -16,7 +16,7 @@ const extensionPath = path.resolve(__dirname, '..');
 const ticket = {
   id: '1173-brand-refresh', title: '문서·웹·상품 이미지 정리',
   summary: '스킬 기반 행동 교정과 검증 근거를 소개하고 테마 정합 확인.',
-  phase: '2', status: 'active', priority: 'medium', createdAt: '2026-11-01',
+  phase: '2', status: 'open', priority: 'medium', createdAt: '2026-11-01',
   filePath: '/example/1173-brand-refresh.md', body: '# 문서·브랜드 정리\n\n- 변경 범위·실제 검증·잔여 위험 기록.', recentTelemetry: [],
 };
 const snapshot = {

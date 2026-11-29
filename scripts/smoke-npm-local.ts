@@ -7,12 +7,10 @@ import { tmpdir } from "os";
 import { delimiter,relative } from "path";
 import { fileURLToPath } from "url";
 import { CliOpts,makePath } from "./cli-utils.js";
-import { syncAliasPackageJson } from "./publish-dual-npm.js";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const packageDirArgIndex = process.argv.indexOf("--package-dir");
 const packageDir = packageDirArgIndex > 0 ? process.argv[packageDirArgIndex + 1] : repoRoot;
-const aliasDir = makePath(packageDir, "packages", "deuk-agent-rule");
 const npm = "npm";
 const npmShell = process.platform === "win32";
 const workDir = mkdtempSync(makePath(tmpdir(), "deuk-agent-flow-local-smoke-"));
@@ -103,21 +101,13 @@ function assertOutput(result, label, mustContain: string[], mustNotContain: stri
 
 try {
   const packagePkg = readJson(makePath(packageDir, "package.json"));
-  const hasAliasPackage = existsSync(makePath(aliasDir, "package.json"));
-  if (hasAliasPackage) {
-    const aliasPkg = packageDir === repoRoot ? syncAliasPackageJson() : readJson(makePath(aliasDir, "package.json"));
-    if (aliasPkg.dependencies?.["deuk-agent-flow"] !== packagePkg.version) {
-      throw new Error(`deuk-agent-rule must depend on deuk-agent-flow@${packagePkg.version}`);
-    }
-  }
-
   const flow = pack(packageDir);
   assertRuntimeAssetsPacked(flow.files);
-  const rule = hasAliasPackage ? pack(aliasDir) : null;
 
-  run(npm, ["install", "-g", "--prefix", prefixDir, flow.tarball, ...(rule ? [rule.tarball] : [])], workDir);
+  run(npm, ["install", "-g", "--prefix", prefixDir, flow.tarball], workDir);
 
   const binDir = process.platform === "win32" ? prefixDir : makePath(prefixDir, "bin");
+  assertGlobalCommand(binDir, "agent-flow");
   assertGlobalCommand(binDir, "deuk-agent-flow");
   mkdirSync(makePath(homeDir, ".claude"), { recursive: true });
   mkdirSync(workspaceDir, { recursive: true });
@@ -149,7 +139,7 @@ try {
   assertOutput(cli(["rules", "ticket", "--workspace", "SmokeWs"]), "rules ticket", ["ticket create"], ["not found"]);
 
   console.log(`\nLocal npm install smoke ok (${process.platform})`);
-  console.log(`Checked tarballs: ${flow.filename} (${flow.files.size} files)${rule ? `, ${rule.filename}` : ""}`);
+  console.log(`Checked tarballs: ${flow.filename} (${flow.files.size} files)`);
 } finally {
   if (!process.env.DEUK_KEEP_SMOKE_DIR) {
     rmSync(workDir, { recursive: true, force: true });

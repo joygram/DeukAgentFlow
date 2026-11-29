@@ -34,7 +34,7 @@ async function loadWorkspaceRegistry(): Promise<Map<string, string>> {
   if (workspaceRegistryCache) return workspaceRegistryCache;
   const map = new Map<string, string>(); // basename → registry name
   const out = await new Promise<string>((resolve) => {
-    execFile('deuk-agent-flow', ['workspace'], { encoding: 'utf8', shell: true }, (err, stdout) => {
+    execFile('agent-flow', ['workspace'], { encoding: 'utf8', shell: true }, (err, stdout) => {
       resolve(err ? '' : (stdout || ''));
     });
   });
@@ -60,7 +60,7 @@ async function resolveWorkspaceName(workspacePath: string): Promise<string> {
 export type AgentTarget = 'codex' | 'antigravity' | 'claude-code' | 'copilot';
 export type TicketStatusFilter = 'open' | 'closed' | 'all';
 export type TicketLifecycleAction = 'close' | 'discard' | 'archive';
-type TicketStatusFamily = 'open' | 'active' | 'terminal' | 'archived' | 'unknown';
+type TicketStatusFamily = 'open' | 'terminal' | 'archived' | 'unknown';
 
 export interface TicketTelemetryEntry {
   occurredAt: string;
@@ -164,8 +164,8 @@ const TARGET_KEY = 'deukagentflow.agentflow.target';
 const WORKSPACE_KEY = 'deukagentflow.agentflow.workspacePath';
 const STATUS_FILTER_KEY = 'deukagentflow.agentflow.statusFilter';
 const TICKET_QUERY_KEY = 'deukagentflow.agentflow.ticketQuery';
-const OPEN_TICKET_STATUSES = new Set(['open', 'draft', 'blocked', 'phase1_incomplete']);
-const ACTIVE_TICKET_STATUSES = new Set(['active', 'in_progress']);
+// 살아 있는 티켓은 한 묶음(open)이다. 예전 이름 active, in_progress 도 같은 묶음으로 읽는다.
+const OPEN_TICKET_STATUSES = new Set(['open', 'draft', 'blocked', 'phase1_incomplete', 'active', 'in_progress']);
 const TERMINAL_TICKET_STATUSES = new Set(['closed', 'completed', 'cancelled', 'wontfix', 'deprecated']);
 const ARCHIVED_TICKET_STATUSES = new Set(['archived']);
 export const DEFAULT_DEUK_AI_CONTEXT_MCP_ADDRESS = 'http://localhost:8001/sse';
@@ -252,9 +252,6 @@ function deriveTicketLifecycleStatus(meta: Record<string, string>, filePath: str
   }
   if (phase >= 4) {
     return 'closed';
-  }
-  if (phase >= 2) {
-    return rawStatus && rawStatus !== 'open' ? rawStatus : 'active';
   }
   return rawStatus || 'open';
 }
@@ -387,8 +384,6 @@ function buildWorkspaceSummary(folder: vscode.WorkspaceFolder, workspacePath: st
 function sortTickets(tickets: TicketSummary[]): TicketSummary[] {
   const statusRank = (status: string): number => {
     switch (status.toLowerCase()) {
-      case 'active':
-        return 0;
       case 'open':
         return 1;
       case 'archived':
@@ -424,8 +419,6 @@ function normalizeStatusFilter(value: string | undefined): TicketStatusFilter {
     case 'closed':
     case 'all':
       return value;
-    case 'active':
-      return 'open';
     default:
       return 'open';
   }
@@ -435,7 +428,7 @@ function matchesStatusFilter(ticket: TicketSummary, filter: TicketStatusFilter):
   const family = ticketStatusFamily(ticket.status);
   switch (filter) {
     case 'open':
-      return family === 'open' || family === 'active';
+      return family === 'open';
     case 'closed':
       return family === 'terminal' || family === 'archived';
     default:
@@ -519,9 +512,6 @@ function ticketStatusFamily(status: string): TicketStatusFamily {
   if (TERMINAL_TICKET_STATUSES.has(normalized)) {
     return 'terminal';
   }
-  if (ACTIVE_TICKET_STATUSES.has(normalized)) {
-    return 'active';
-  }
   if (OPEN_TICKET_STATUSES.has(normalized) || !normalized) {
     return 'open';
   }
@@ -538,11 +528,11 @@ export function describeTicketProgress(ticket: TicketSummary): string {
   if (family === 'terminal') {
     return `${status} · completed/terminal · phase ${phase}`;
   }
-  if (family === 'active') {
-    return `${status} · executing · phase ${phase}`;
-  }
   if (status === 'phase1_incomplete') {
     return `${status} · planning incomplete · phase ${phase}`;
+  }
+  if (family === 'open' && (Number.parseInt(phase, 10) || 1) >= 2) {
+    return `${status} · executing · phase ${phase}`;
   }
   if (family === 'open') {
     return `${status} · planning/open · phase ${phase}`;
@@ -1041,7 +1031,7 @@ export class AgentFlowModel {
   buildPrompt(ticket: TicketSummary, target: AgentTarget): string {
     const role = describeTarget(target);
     return [
-      `You are operating inside the Deuk Agent Flow control loop.`,
+      `You are operating inside the Agent Flow control loop.`,
       `Target: ${role}`,
       `Workspace: ${this.snapshot.workspaceName}`,
       `Workspace path: ${this.snapshot.workspacePath}`,
@@ -1067,7 +1057,7 @@ export class AgentFlowModel {
       `Ticket: ${ticket.id}`,
       `State: phase=${ticket.phase}, status=${ticket.status}, ${progress}`,
       `Summary: ${handoffSummary(ticket)}`,
-      `Continue: deuk-agent-flow ticket use --id ${ticket.id}`,
+      `Continue: agent-flow ticket use --id ${ticket.id}`,
     ].join('\n');
   }
 }

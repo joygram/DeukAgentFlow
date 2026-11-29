@@ -14,7 +14,7 @@ AI collaboration through tickets, skills, roles and persona
 <td width="180" align="center"><img src="docs/assets/deuki-avatar.png" width="160" alt="Deuki, a circular Shiba Inu chatbot avatar" /></td>
 </tr></table>
 
-<a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deukpack.app/deuk-agent-flow/">Website</a>
+<a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deuklab.com/agent-flow/">Website</a>
 <!-- DEUKI-HEADER:END -->
 
 - **Installing is the only barrier** = nothing to memorize; the installed agent runs tickets, checks and handoffs on its own.
@@ -30,7 +30,7 @@ AI collaboration through tickets, skills, roles and persona
 
 ```bash
 npm install -g deuk-agent-flow
-deuk-agent-flow init
+agent-flow init
 ```
 
 1. Run `init` from the project root → choose your agent clients.
@@ -39,7 +39,7 @@ deuk-agent-flow init
 4. When things drift = just invoke the two skills below.
 
 - Next session = “Continue the current ticket”.
-- Update = upgrade the global package, then rerun `deuk-agent-flow init`.
+- Update = upgrade the global package, then rerun `agent-flow init`.
 
 ## When things drift
 
@@ -138,12 +138,12 @@ deuk-agent-flow init
 ## Apply a skill
 
 ```bash
-deuk-agent-flow skill list
-deuk-agent-flow skill add --skill safe-refactor
-deuk-agent-flow skill expose --platform codex --skill safe-refactor
+agent-flow skill list
+agent-flow skill add --skill safe-refactor
+agent-flow skill expose --platform codex --skill safe-refactor
 ```
 
-- Optional persona = `deuk-agent-flow skill add --skill persona-maid`.
+- Optional persona = `agent-flow skill add --skill persona-maid`.
 - Exposure platforms = claude, codex, cursor, copilot, antigravity.
 - Removal = `skill unexpose`, then `skill remove`; use the CLI instead of deleting deployed files.
 
@@ -151,10 +151,10 @@ deuk-agent-flow skill expose --platform codex --skill safe-refactor
 
 | Document | Purpose |
 |---|---|
-| [Usage guide](docs/usage-guide.md) | Setup, updates, daily use |
-| [How it works](docs/how-it-works.md) | Flow, storage, roles, handoffs |
-| [Skills guide](docs/skills-guide.md) | Behavior steering, installation, exposure, persona |
-| [Architecture](docs/architecture.md) | State, rules, storage |
-| [Principles](docs/principles.md) | Collaboration goals, evidence, change policy |
+| [Usage guide](docs/public/guides/usage-guide.md) | Setup, updates, daily use |
+| [How it works](docs/public/guides/how-it-works.md) | Flow, storage, roles, handoffs |
+| [Skills guide](docs/public/guides/skills-guide.md) | Behavior steering, installation, exposure, persona |
+| [Architecture](docs/public/architecture/architecture.md) | State, rules, storage |
+| [Principles](docs/public/principles/principles.md) | Collaboration goals, evidence, change policy |
 
 - [VS Code extension](vscode-extension/README.md) · License Apache-2.0 · Built by joygram with AI-assisted development.

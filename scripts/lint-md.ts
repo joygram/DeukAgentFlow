@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync,readdirSync,statSync,writeFileSync } from "fs";
 import { dirname,relative,resolve } from "path";
-import YAML from "yaml";
+import { loadYaml } from "./lazy-deps.js";
 import { DEUK_ROOT_DIR,TICKET_SUBDIR,makePath,toFileUri } from "./cli-utils.js";
 
 const ignoredDirs = new Set([".git", "node_modules"]);
@@ -124,7 +124,7 @@ function lintFile(absPath, repoRoot) {
       }
     } else {
       try {
-        const parsed = YAML.parse(match[1]);
+        const parsed = loadYaml().parse(match[1]);
         const isDeukAgentDoc = rel.includes(`${DEUK_ROOT_DIR}/docs/`) || rel.includes(`${DEUK_ROOT_DIR}/tickets/`);
         const isArchive = rel.includes("archive/");
         const isTemplate = rel.includes("templates/");

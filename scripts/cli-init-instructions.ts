@@ -6,7 +6,7 @@ import { ensureTicketDirAndGitignore } from "./cli-init-logic.js";
 import { cleanupGeneratedAgentPointerSurface,cleanupNestedGeneratedAgentPointers,migrateDeukRootDir,migrateHtmlMarkersToHeadings,migrateLegacyStructure,removeLegacyPaths,removeLocalAgentSurfaces,removeLocalSkillCopies,removeRuntimeTemplateCopies } from "./cli-init-migrate.js";
 import { ensureSystemSkills,pruneOrphanedSystemSkills } from "./cli-skill-commands.js";
 import { resolveHomeTicketDirForWorkspace } from "./cli-ticket-home.js";
-import { syncActiveTicketId,writeTicketIndexJson } from "./cli-ticket-index.js";
+import { writeTicketIndexJson } from "./cli-ticket-index.js";
 import { normalizeTicketPaths } from "./cli-ticket-migration.js";
 import { rebuildTicketIndexFromTopicFilesIfNeeded } from "./cli-ticket-parser.js";
 import { CliOpts,DEFAULT_IGNORE_DIRS,DEUK_ROOT_DIR,getProjectRulePath,localized,makePath,resolvePackageRoot,resolveUserHome,toFileUri,toRepoRelativePath } from "./cli-utils.js";
@@ -110,7 +110,7 @@ export function splitProjectDoc(content) {
 export function isGeneratedDeukPointer(content) {
   const src = String(content || "");
   const hasHeader = /Managed by DeukAgent(?:Rules|Flow)/.test(src) || /# Deuk Agent Rules\b|# Deuk Agent Flow\b|# DeukAgentFlow\b/.test(src);
-  const hasCoreRulesRef = /Core rules (?:are at|path is resolved by|are printed by):/i.test(src) || /deuk-agent-flow rules/i.test(src);
+  const hasCoreRulesRef = /Core rules (?:are at|path is resolved by|are printed by):/i.test(src) || /agent-flow rules/i.test(src);
   if (!hasHeader || !hasCoreRulesRef) return false;
   return true;
 }
@@ -454,7 +454,6 @@ export function runSingleWorkspaceMaintenance(cwd, dryRun, bundleRoot, opts: Cli
   if (!dryRun) {
     const rebuiltIndex = rebuildTicketIndexFromTopicFilesIfNeeded(cwd, { force: true });
     writeTicketIndexJson(cwd, rebuiltIndex, { force: true });
-    syncActiveTicketId(cwd);
   }
 
   removeDuplicateRuleCopies(cwd, dryRun);

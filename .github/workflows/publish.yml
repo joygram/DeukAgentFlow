@@ -1,6 +1,6 @@
 name: Publish to npm
 
-# A published release (sync-to-oss/mirror-to-oss.js --apply) publishes its version to npm.
+# A published release (sync-to-oss/mirror-to-oss.cjs --apply) publishes its version to npm.
 # No token and no login: npm trusted publishing, the registry takes this workflow's OIDC identity.
 # One-time setup on npmjs.com: package deuk-agent-flow -> Settings -> Trusted Publisher -> GitHub Actions,
 # repository joygram/DeukAgentFlow, workflow file publish.yml.

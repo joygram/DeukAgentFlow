@@ -9,6 +9,6 @@ Active ticket: {{TICKET_DISPLAY}}
 
 If you need the full ticket context (plan, evidence slots):
 ```bash
-deuk-agent-flow ticket use --id {{TICKET_ID}} --non-interactive
+agent-flow ticket use --id {{TICKET_ID}} --non-interactive
 ```
 {{PHASE_ADVANCE}}

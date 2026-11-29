@@ -14,7 +14,7 @@
 <td width="180" align="center"><img src="docs/assets/deuki-avatar.png" width="160" alt="원형 시바견 챗봇 캐릭터 득이" /></td>
 </tr></table>
 
-<a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deukpack.app/ko/deuk-agent-flow/">웹</a>
+<a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deuklab.com/ko/agent-flow/">웹</a>
 <!-- DEUKI-HEADER:END -->
 
 - **진입장벽은 설치뿐** = 규칙·절차를 기억할 필요 없음; 설치된 에이전트가 티켓·검증·인계를 알아서 진행.
@@ -30,7 +30,7 @@
 
 ```bash
 npm install -g deuk-agent-flow
-deuk-agent-flow init
+agent-flow init
 ```
 
 1. 프로젝트 루트에서 `init` → 사용할 에이전트 클라이언트 선택.
@@ -39,7 +39,7 @@ deuk-agent-flow init
 4. 흐트러질 때 = 아래 두 스킬 호출만 하면 됨.
 
 - 다음 세션 = “현재 티켓 이어서 진행”.
-- 업데이트 = 전역 패키지 갱신 후 `deuk-agent-flow init` 재실행.
+- 업데이트 = 전역 패키지 갱신 후 `agent-flow init` 재실행.
 
 ## 흐트러질 때
 
@@ -130,7 +130,7 @@ deuk-agent-flow init
 | Persona | 대화 표현·상황 반응 | 선택형 persona-maid |
 
 - Persona 효과 = 딱딱한 로봇 말투 완화·긴 작업 중에도 식지 않는 반응성.
-- 거절 = "할 수 없는 기능" 류 선언·훈계 대신 짧게 흘림; 판단 자체는 불변.
+- 거절 = "할 수 없는 기능" 류 선언·훈계 대신 짧게 흘리고 되는 경로를 바로 제시; 판단 자체는 불변.
 - 지적받은 뒤 = 위축 → 회복 → 즉시 수정; 코드·문서·근거는 중립 문체 유지.
 - 저장 = `~/.deuk/tickets/{workspace-uuid}/`; 워크스페이스는 CLI `--workspace`로 지정.
 - VS Code 패널 = 티켓 조회·워크스페이스 전환·인계 복사·스킬 제어.
@@ -138,12 +138,12 @@ deuk-agent-flow init
 ## 스킬 적용
 
 ```bash
-deuk-agent-flow skill list
-deuk-agent-flow skill add --skill safe-refactor
-deuk-agent-flow skill expose --platform codex --skill safe-refactor
+agent-flow skill list
+agent-flow skill add --skill safe-refactor
+agent-flow skill expose --platform codex --skill safe-refactor
 ```
 
-- 선택형 페르소나 = `deuk-agent-flow skill add --skill persona-maid`.
+- 선택형 페르소나 = `agent-flow skill add --skill persona-maid`.
 - 노출 플랫폼 = claude·codex·cursor·copilot·antigravity.
 - 해제 = `skill unexpose` 후 `skill remove`; 배포 파일 직접 삭제 대신 CLI 사용.
 
@@ -151,10 +151,10 @@ deuk-agent-flow skill expose --platform codex --skill safe-refactor
 
 | 문서 | 용도 |
 |---|---|
-| [사용 가이드](docs/usage-guide.ko.md) | 설치·업데이트·일상 사용 |
-| [작동 방식](docs/how-it-works.ko.md) | 흐름·저장소·역할·인계 |
-| [스킬 가이드](docs/skills-guide.ko.md) | 행동 교정·설치·노출·페르소나 |
-| [설계](docs/architecture.ko.md) | 상태·규칙·저장소 |
-| [원칙](docs/principles.ko.md) | 협업 목표·근거·변경 기준 |
+| [사용 가이드](docs/public/guides/usage-guide.ko.md) | 설치·업데이트·일상 사용 |
+| [작동 방식](docs/public/guides/how-it-works.ko.md) | 흐름·저장소·역할·인계 |
+| [스킬 가이드](docs/public/guides/skills-guide.ko.md) | 행동 교정·설치·노출·페르소나 |
+| [설계](docs/public/architecture/architecture.ko.md) | 상태·규칙·저장소 |
+| [원칙](docs/public/principles/principles.ko.md) | 협업 목표·근거·변경 기준 |
 
 - [VS Code 확장](vscode-extension/README.md) · 라이선스 Apache-2.0 · 제작 joygram·AI 협업 개발.

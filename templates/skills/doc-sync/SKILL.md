@@ -55,10 +55,10 @@ docs/
 실질 판단(어디로 통합할지·이게 진짜 오염인지)에 앞서, **기계가 결정적으로 뽑을 수 있는 형식 사실**은 CLI로 먼저 확보한다(CLI=형식, 스킬=실질). 이 스캔 결과는 네 판단의 **입력**이지 판정이 아니다 — CLI가 올린 후보 중 무엇이 진짜인지는 네가 문서를 실제로 읽고 판정한다(판정 주체 계약).
 
 ```bash
-deuk-agent-flow doc scan --workspace <id> # 계층 구조(공개/내부·설계/규약)
-deuk-agent-flow doc pollution --workspace <id> # 설계 계층에 낀 현상·일기·실행로그 마커(DR-13)
-deuk-agent-flow doc scatter --workspace <id> # 같은 개념이 여러 문서에 재서술된 분산 후보
-deuk-agent-flow doc stale --workspace <id> # 갱신 기준 마커 없는 설계 문서
+agent-flow doc scan --workspace <id> # 계층 구조(공개/내부·설계/규약)
+agent-flow doc pollution --workspace <id> # 설계 계층에 낀 현상·일기·실행로그 마커(DR-13)
+agent-flow doc scatter --workspace <id> # 같은 개념이 여러 문서에 재서술된 분산 후보
+agent-flow doc stale --workspace <id> # 갱신 기준 마커 없는 설계 문서
 ```
 
 - **pollution/scatter는 후보 목록이다 — 오탐을 포함한다.** 예: 네비 README의 공통 헤딩("When to read")은 scatter에 뜨지만 정상 구조다. CLI는 형식 마커만 보므로, "이게 진짜 분산·오염인가"는 네가 문서를 읽고 판정한다(형식 사실은 입력이고, 실질은 네가 정한다).
@@ -66,7 +66,7 @@ deuk-agent-flow doc stale --workspace <id> # 갱신 기준 마커 없는 설계 
 
 ### 워크스페이스 선택
 - **명시적으로 지정된 경우(사용자 발화 또는 `--workspace` 인자로 이미 확정)** → 확인 절차 없이 그대로 사용, Step 2로.
-- **미지정 시** → `deuk-agent-flow ticket status --workspace <id>` 또는 `deuk-agent-flow rules` 출력에서 등록된 워크스페이스 목록을 보여주고 선택을 요청.
+- **미지정 시** → `agent-flow ticket status --workspace <id>` 또는 `agent-flow rules` 출력에서 등록된 워크스페이스 목록을 보여주고 선택을 요청.
 
 ### 처리 범주 선택
 아래 범주 중 처리할 항목을 확정한다 (복수 선택 가능).

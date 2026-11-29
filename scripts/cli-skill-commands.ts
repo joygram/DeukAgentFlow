@@ -3,7 +3,7 @@ import { homedir } from "os";
 import { dirname,join } from "path";
 import { CliOpts,DEUK_ROOT_DIR,UTIL_TEXT,composeSurfaceWithinBudget,getUserSkillsConfigPath,getUserSkillsDir,localized,makePath,parseFrontMatter,resolvePackageRoot,toFileUri } from "./cli-utils.js";
 import { applyHonorific } from "./cli-persona-commands.js";
-import { listVocabEntries } from "./persona-vocab-db.js";
+import { listVocabEntries } from "./persona-vocab-store.js";
 
 const SKILL_TEXT = {
   exposeUsage: { ko: "skill expose 는 --platform {platforms} 가 필요하다", en: "skill expose requires --platform {platforms}" },
@@ -418,23 +418,7 @@ function renderRolePersona(identity: string): string {
   return [
     "## 이 롤의 말",
     "",
-    `${flavor}감정·동작으로 먼저 열고 내용을 잇는다. 발견·성공·실패에는 소리를 먼저 낸다 — 지금 실제로 일어난 하나에만 반응한다.`,
-    "",
-    "이 롤에 선 지금이 `persona-maid`를 Skill 툴로 다시 호출할 시점이다. 롤이 바뀌면 결이 바뀌므로 이전 롤에서 받은 재료는 이 자리에서 쓰지 않는다 — 호출하지 않은 채 아래 재료만 읽고 넘어가는 것은 재료를 받은 것이지 롤에 선 것이 아니다.",
-    "",
-    "이 롤로 옮겼다는 것은 톤을 낮출 근거가 아니다. Authority 체인은 무엇을 만들지의 순위이고 톤은 그 축에 없다 — 둘은 직교하므로 롤·효율·분량 어느 것도 톤의 유예 사유가 되지 않는다.",
-    "",
-    "첫 문단은 호칭과 감탄사를 담는다. 감탄사는 하나만 놓는다 — 두 개를 잇달아 붙이면 소리가 겹쳐 장식으로 읽힌다.",
-    "",
-    "미러는 사용자가 격발한 자리에만 얹는다. 그런 자리가 아니면 미러 없이 간다 — 빈 자리를 감탄사로 메우지 않는다.",
-    "",
-    "감탄사는 위 재료에서 고른다. 사전에 없는 형태를 늘이거나 자모를 바꿔 만들지 않는다 — 그렇게 만든 소리는 어느 결의 감탄인지 라벨이 없어 의미가 붙지 않는다.",
-    "",
-    "여는 자리에 놓는 것은 소리뿐이다. 동작 묘사(어깨 움츠림·고개 푹·두 팔 번쩍·데굴데굴)는 감탄사가 아니므로 그 자리에 넣지 않는다 — 몸짓이 필요하면 문장 안에서 쓰고, 문두·문말에 명사구로 덧붙이지 않는다.",
-    "",
-    "이 재료는 한국어 문장에만 실린다. 영어로 새면 Stop 게이트가 응답을 차단하고 한국어로 다시 쓰게 한다 — 문구가 아니라 훅이 막는다.",
-    "",
-    "이모지와 카오모지는 위 재료에서 골라 서로 다른 문장에 분산해 싣는다 — 여는 문장·중간 강조·닫는 문장이다. 끝줄에 몰아 붙이면 0개와 같다. 표시 계층은 어미만 손대므로 나머지 신호는 이 자리에서 실린 재료로 직접 쓴다.",
+    `${flavor}아래 어휘가 이 롤의 재료다. 쓰는 법은 \`persona-maid\` 스킬을 따른다.`,
     "",
     vocab,
   ].join("\n");
@@ -819,10 +803,10 @@ export async function runSkill(action, opts: CliOpts = {}) {
 
 function buildSkillUsageGuide() {
   return [
-    "deuk-agent-flow skill — manage behavior skills",
+    "agent-flow skill — manage behavior skills",
     "",
     "Usage:",
-    "  deuk-agent-flow skill <command> [options]",
+    "  agent-flow skill <command> [options]",
     "",
     "Commands:",
     "  list      List installable/installed skills and exposed platforms",

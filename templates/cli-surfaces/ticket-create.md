@@ -10,7 +10,7 @@ Title and summary come from the body — the first `# Title` heading becomes the
 
 ## CLI Command
 ```bash
-deuk-agent-flow ticket create \
+agent-flow ticket create \
   --workspace <workspace-id> \
   --group main \
   --type <type> \

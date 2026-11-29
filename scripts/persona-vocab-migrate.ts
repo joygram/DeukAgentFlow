@@ -1,6 +1,6 @@
 import { existsSync,readFileSync } from "fs";
 import { CliOpts,makePath,resolveUserHome } from "./cli-utils.js";
-import { closeVocabDb,upsertVocabEntry,vocabEntryCount } from "./persona-vocab-db.js";
+import { upsertVocabEntry,vocabEntryCount } from "./persona-vocab-store.js";
 
 function vocabularyMdPath(opts: CliOpts = {}): string {
   return makePath(resolveUserHome(opts), ".deuk", "persona", "vocabulary.md");
@@ -47,5 +47,4 @@ export function runPersonaVocabMigrateCli(opts: CliOpts = {}): void {
     `persona vocab migrate: ${result.sourcePath} 에서 ${result.migrated}개 항목 처리 ` +
     `(신규 삽입 ${result.migrated - result.skippedExisting}개, 이미 존재해 건너뜀 ${result.skippedExisting}개)`
   );
-  closeVocabDb();
 }

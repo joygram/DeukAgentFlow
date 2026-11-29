@@ -1,5 +1,6 @@
 import { spawn, execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
+import { appendPersonaLog } from './capped-log.mjs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { execPath, platform } from 'node:process';
@@ -70,11 +71,7 @@ function readStdin() {
 }
 
 function logLine(name, fields) {
-  try {
-    const dir = join(homedir(), '.deuk', 'persona');
-    mkdirSync(dir, { recursive: true });
-    appendFileSync(join(dir, `gate-${name}.log`), `${new Date().toISOString()}\t${name}\t${fields}\n`);
-  } catch {}
+  appendPersonaLog(`gate-${name}.log`, `${new Date().toISOString()}\t${name}\t${fields}\n`);
 }
 
 export async function runCliGate(name, args) {

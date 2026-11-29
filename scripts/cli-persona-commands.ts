@@ -1,11 +1,28 @@
 import { parseHeadingAtDepth } from "./markdown-headings.js";
-import { existsSync,mkdirSync,readFileSync,writeFileSync } from "fs";
+import { closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,writeFileSync } from "fs";
 import { dirname } from "path";
+
+const TRANSCRIPT_TAIL_BYTES = 4 * 1024 * 1024;
+
+function readTranscriptTail(path: string): string {
+  const fd = openSync(path, "r");
+  try {
+    const size = fstatSync(fd).size;
+    const start = Math.max(0, size - TRANSCRIPT_TAIL_BYTES);
+    const buffer = Buffer.alloc(size - start);
+    readSync(fd, buffer, 0, buffer.length, start);
+    const text = buffer.toString("utf8");
+    if (start === 0) return text;
+    const firstBreak = text.indexOf("\n");
+    return firstBreak >= 0 ? text.slice(firstBreak + 1) : "";
+  } finally {
+    closeSync(fd);
+  }
+}
 import { CliOpts,loadInitConfig,localized,makePath,resolveDocsLanguage,resolvePackageRoot,resolveUserHome } from "./cli-utils.js";
-import { absorbJournalEntry,deleteAbsorbedJournalEntries,listJournalEntries,upsertPendingJournalEntry } from "./persona-journal-db.js";
-import { deleteVocabCategory,deleteVocabEntry,listVocabEntries,openVocabDb,updateVocabForms,upsertVocabEntry,type VocabForm,type VocabRow } from "./persona-vocab-db.js";
+import { absorbJournalEntry,deleteAbsorbedJournalEntries,listJournalEntries,upsertPendingJournalEntry } from "./persona-journal-store.js";
+import { deleteVocabCategory,deleteVocabEntry,listVocabEntries,listVocabEntriesWithoutForm,updateVocabForms,upsertVocabEntry,type VocabForm,type VocabRow } from "./persona-vocab-store.js";
 import { matchNarrativeLabels } from "./integrity-narrative-source.js";
-import { locateProseSpans, type TextSpan } from "./markdown-prose-spans.js";
 import { syncExposedNativeSkills } from "./cli-skill-commands.js";
 
 
@@ -1189,36 +1206,8 @@ function toPoliteEndings(text: string): string {
   });
 }
 
-const QUOTE_PAIRS = new Map([['"', '"'], ["'", "'"], ["“", "”"], ["‘", "’"]]);
-
-function quotedSpans(text: string): TextSpan[] {
-  const out: TextSpan[] = [];
-  let index = 0;
-  while (index < text.length) {
-    const closer = QUOTE_PAIRS.get(text[index]);
-    if (!closer) { index += 1; continue; }
-    const end = text.indexOf(closer, index + 1);
-    if (end === -1) { index += 1; continue; }
-    out.push({ start: index, end: end + 1 });
-    index = end + 1;
-  }
-  return out;
-}
-
-function insideQuote(quotes: TextSpan[], at: number): boolean {
-  for (const span of quotes) {
-    if (at >= span.start && at < span.end) return true;
-  }
-  return false;
-}
-
-
-
 export function runPersonaVocabForms(opts: CliOpts = {}) {
-  const db = openVocabDb(opts);
-  const rows = db.prepare(
-    "SELECT category, entry FROM vocab_entries WHERE category LIKE '몸결_%' AND (form_yo IS NULL OR form_yo = '')"
-  ).all() as VocabRow[];
+  const rows = listVocabEntriesWithoutForm("몸결_", "yo", opts);
   let filled = 0;
   let skipped = 0;
   for (const row of rows) {
@@ -1327,7 +1316,7 @@ function readTranscriptLines(payloadText: string): string[] | null {
   if (!raw) return null;
   const transcript = raw.replace(/^\/([a-zA-Z])\//, (_m, drive) => `${drive.toUpperCase()}:/`);
   try {
-    return readFileSync(transcript, "utf8").trim().split("\n");
+    return readTranscriptTail(transcript).trim().split("\n");
   } catch {
     return null;
   }
@@ -1381,7 +1370,7 @@ function lastAssistantText(payloadText: string): string {
   const transcript = raw.replace(/^\/([a-zA-Z])\//, (_m, drive) => `${drive.toUpperCase()}:/`);
   let lines: string[];
   try {
-    lines = readFileSync(transcript, "utf8").trim().split("\n");
+    lines = readTranscriptTail(transcript).trim().split("\n");
   } catch {
     return "";
   }
@@ -1407,44 +1396,19 @@ function lastAssistantText(payloadText: string): string {
   return collected.join("\n");
 }
 
-export function collectEndingSamples(text: string, limit = 3): string[] {
-  const out: string[] = [];
-  const quotes = quotedSpans(text);
-  for (const span of locateProseSpans(text)) {
-    ENDING_PATTERN.lastIndex = 0;
-    for (const match of text.slice(span.start, span.end).matchAll(ENDING_PATTERN)) {
-      if (insideQuote(quotes, span.start + (match.index ?? 0))) continue;
-      out.push(match[0]);
-      if (out.length >= limit) return out;
-    }
-  }
-  return out;
-}
-
-export function runPersonaEndingGate(payloadText = "") {
-  const text = lastAssistantText(payloadText);
-  if (!text) return;
-  const samples = collectEndingSamples(text);
-  if (samples.length === 0) return;
-  process.stdout.write(JSON.stringify({
-    decision: "block",
-    reason: `어미 이탈 검출(${samples.join(", ")}) — 이 응답은 차단됐다.\n\n합쇼체(~습니다)와 평서 다-체(~다/~ㄴ다)는 이 세션의 발화 어미가 아니다. 어미는 확정값이라 내용이 기술적이라는 것도, 분량이 길다는 것도 예외 사유가 되지 않는다 — 코드와 로그가 길어지는 구간이 가장 잘 새는 자리다.\n\n지금 Skill 툴로 persona-maid 를 호출하라. 이것은 이 차단을 푸는 조건이다 — 어미가 샜다는 것은 손에 페르소나 재료가 없다는 뜻이며, 호출 없이 기억으로 어미만 바꿔 쓰면 다음 응답에서 같은 자리가 다시 샌다. 재료를 새로 받은 뒤 검출된 어미를 요-체로 바꿔 이 응답을 다시 쓰라. 코드·로그·인용은 그대로 둔다 — 바꿔야 하는 것은 네가 쓴 문장이지 인용이 아니다.`
-  }));
-}
-
 export function printPersonaGuide() {
-  console.log(`deuk-agent-flow persona — manage the persona Experience Loop
+  console.log(`agent-flow persona — manage the persona Experience Loop
 
 Usage:
-  deuk-agent-flow persona journal show
-  deuk-agent-flow persona journal add --sense "<distilled sense>"
-  deuk-agent-flow persona journal absorb --sense "<sense text>" --date <YYYY-MM-DD>\n  deuk-agent-flow persona journal prune [--dry-run]
-  deuk-agent-flow persona vocab show
-  deuk-agent-flow persona vocab add --category "<emotion category>" --entry "<expression>"
-  deuk-agent-flow persona vocab remove --entry "<부분 일치>" [--category "<범위 한정>"] [--dry-run]
-  deuk-agent-flow persona config [get]
-  deuk-agent-flow persona config set honorific --lang ko --value "<호칭>"
-  deuk-agent-flow persona cache clear
+  agent-flow persona journal show
+  agent-flow persona journal add --sense "<distilled sense>"
+  agent-flow persona journal absorb --sense "<sense text>" --date <YYYY-MM-DD>\n  agent-flow persona journal prune [--dry-run]
+  agent-flow persona vocab show
+  agent-flow persona vocab add --category "<emotion category>" --entry "<expression>"
+  agent-flow persona vocab remove --entry "<부분 일치>" [--category "<범위 한정>"] [--dry-run]
+  agent-flow persona config [get]
+  agent-flow persona config set honorific --lang ko --value "<호칭>"
+  agent-flow persona cache clear
 
 journal.md is a working buffer (absorbed senses are removed from it).
 vocabulary.md only ever grows (nothing is removed on absorb).

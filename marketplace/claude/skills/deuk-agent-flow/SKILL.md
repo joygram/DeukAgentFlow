@@ -21,7 +21,7 @@ license: Apache-2.0
 
 ```bash
 npm install -g deuk-agent-flow
-deuk-agent-flow init
+agent-flow init
 ```
 
 - Run `init` from the project root and pick the agent clients in use.
@@ -29,18 +29,18 @@ deuk-agent-flow init
 
 ## Every turn
 
-1. Run `deuk-agent-flow rules` and follow the verdict it prints.
-2. Pass `--workspace <name>` explicitly; list names with `deuk-agent-flow workspace list`.
+1. Run `agent-flow rules` and follow the verdict it prints.
+2. Pass `--workspace <name>` explicitly; list names with `agent-flow workspace list`.
 3. Use the CLI for ticket state; do not hand-edit ticket files.
 
 ## Workflow
 
 1. Request → create a ticket with goal, scope, plan and completion criteria.
 2. Show the plan; wait for the user to say "approved".
-3. Approved → `deuk-agent-flow ticket move --id <id> --phase 2 --approval approved`.
+3. Approved → `agent-flow ticket move --id <id> --phase 2 --approval approved`.
 4. Implement inside the ticket scope only; no unrelated renames or sweeps.
 5. Verify by running the real check (test, build, app); record command and output.
-6. Close with `deuk-agent-flow ticket close --id <id>`; the CLI refuses empty evidence.
+6. Close with `agent-flow ticket close --id <id>`; the CLI refuses empty evidence.
 7. Next session → "continue the current ticket"; read state with `ticket status`.
 
 ## Stop conditions

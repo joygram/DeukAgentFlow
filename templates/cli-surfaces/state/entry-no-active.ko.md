@@ -5,7 +5,7 @@
 3. 채운 본문을 `--plan-body-file -`로 stdin에 파이프합니다(heredoc). 티켓 본문을 파일로 저장하지 마세요 — scratchpad 같은 임시 경로는 CLI(다른 프로세스)가 못 읽습니다.
 
 ```bash
-deuk-agent-flow ticket create \
+agent-flow ticket create \
   --workspace {{WS_NAME}} \
   --group main \
   --plan-body-file - \

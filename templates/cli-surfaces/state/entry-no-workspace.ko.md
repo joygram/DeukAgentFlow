@@ -3,7 +3,7 @@
 
 이후 티켓 명령에 --workspace <id> 를 넘긴다. 예:
 ```bash
-deuk-agent-flow rules ticket --workspace {{FIRST_WORKSPACE}}
+agent-flow rules ticket --workspace {{FIRST_WORKSPACE}}
 ```
 
 티켓을 CREATE 하려면 템플릿을 채워 본문을 stdin으로 흘려보낸다. 정본:
@@ -11,7 +11,7 @@ deuk-agent-flow rules ticket --workspace {{FIRST_WORKSPACE}}
 2. 각 `{{ ... }}`를 실제 내용으로 바꾼다.
 3. 채운 본문을 `--plan-body-file -`로 stdin에 파이프한다(heredoc). 파일로 저장하지 않는다 — 임시(scratchpad) 경로는 CLI가 못 읽는다.
 ```bash
-deuk-agent-flow ticket create \
+agent-flow ticket create \
   --workspace {{FIRST_WORKSPACE}} \
   --group main \
   --plan-body-file - \

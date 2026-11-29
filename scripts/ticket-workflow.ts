@@ -8,7 +8,7 @@ const PACKAGE_ROOT = resolvePackageRoot({ fromUrl: import.meta.url });
 
 const TERMINAL_TICKET_STATUSES = new Set(["closed", "completed", "cancelled", "wontfix", "deprecated", "archived"]);
 
-export const OPEN_TICKET_STATUSES = new Set(["open", "active"]);
+export const OPEN_TICKET_STATUSES = new Set(["open"]);
 export const AUTO_ARCHIVE_DONE_STATUSES = new Set(["closed", "completed", "cancelled", "wontfix"]);
 
 export function isTerminalTicketStatus(status) {
@@ -236,8 +236,7 @@ function statusForTicketWorkflowState(targetStateName, currentStatus = "open") {
   if (targetState.status) return targetState.status;
   if (targetPhase >= 4) return "closed";
   if (targetPhase >= 2) {
-    const normalizedCurrentStatus = String(currentStatus || "open").toLowerCase();
-    return normalizedCurrentStatus === "active" ? "open" : normalizedCurrentStatus;
+    return normalizeLiveStatusName(currentStatus);
   }
   return "open";
 }
@@ -609,14 +608,20 @@ function buildPhaseRoleBadge(phase): string {
   return role ? ` · phase${phaseNum} · ${role}` : ` · phase${phaseNum}`;
 }
 
+// 살아 있는 티켓의 상태 이름은 "open" 하나다. 예전 파일에 남은 "active" 는 읽는 자리에서 open 으로 읽는다.
+// 지금 잡고 있는 티켓은 상태가 아니라 워크스페이스의 activeTicketId 값이 가리킨다.
+function normalizeLiveStatusName(status): string {
+  const raw = String(status || "open").toLowerCase();
+  return raw === "active" ? "open" : raw;
+}
+
 export function deriveTicketWorkflowStatus(meta: Record<string, any> = {}, fallbackStatus = "open") {
-  const rawStatus = String(meta.status || fallbackStatus || "open").toLowerCase();
+  const rawStatus = normalizeLiveStatusName(meta.status || fallbackStatus);
   const phase = normalizeTicketPhaseNumber(meta.phase || 1);
   if (TERMINAL_TICKET_STATUSES.has(rawStatus)) {
     return rawStatus;
   }
   if (phase >= 4) return "closed";
-  if (phase >= 2) return rawStatus === "active" ? "open" : rawStatus;
   return rawStatus || "open";
 }
 

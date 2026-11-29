@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 import { CliOpts,makePath } from "./cli-utils.js";
 
 const rootDir = fileURLToPath(new URL("../../..", import.meta.url));
-const aliasDir = makePath(rootDir, "packages", "deuk-agent-rule");
 const npm = "npm";
 const npmShell = process.platform === "win32";
 const workDir = mkdtempSync(makePath(tmpdir(), "deuk-agent-flow-docker-smoke-"));
@@ -46,20 +45,12 @@ function pack(cwd) {
 
 try {
   const rootPkg = readJson(makePath(rootDir, "package.json"));
-  const aliasPkg = readJson(makePath(aliasDir, "package.json"));
 
   if (rootPkg.name !== "deuk-agent-flow") {
     throw new Error(`expected root package deuk-agent-flow, got ${rootPkg.name}`);
   }
-  if (aliasPkg.name !== "deuk-agent-rule") {
-    throw new Error(`expected legacy package deuk-agent-rule, got ${aliasPkg.name}`);
-  }
-  if (aliasPkg.dependencies?.["deuk-agent-flow"] !== rootPkg.version) {
-    throw new Error(`deuk-agent-rule must depend on deuk-agent-flow@${rootPkg.version}`);
-  }
 
   const flowTarball = pack(rootDir);
-  const ruleTarball = pack(aliasDir);
   const image = process.env.DEUK_SMOKE_NODE_IMAGE || "node:20-bookworm";
   const keepDir = Boolean(process.env.DEUK_KEEP_SMOKE_DIR);
 
@@ -71,11 +62,10 @@ try {
     "node --version",
     "npm --version",
     "mkdir -p /tmp/consumer",
-    "npm install -g /pkg/" + flowTarball + " /pkg/" + ruleTarball,
+    "npm install -g /pkg/" + flowTarball,
+    "command -v agent-flow",
     "command -v deuk-agent-flow",
-    "command -v deuk-agent-rule",
-    "deuk-agent-flow --help >/tmp/deuk-agent-flow-help.txt",
-    "deuk-agent-rule --help >/tmp/deuk-agent-rule-help.txt",
+    "agent-flow --help >/tmp/agent-flow-help.txt",
     "cd /tmp/consumer",
     "mkdir -p .codex",
     "deuk-agent-flow init --non-interactive --docs-language ko",

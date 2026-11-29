@@ -10,7 +10,7 @@
 
 ## CLI Command
 ```bash
-deuk-agent-flow ticket create \
+agent-flow ticket create \
   --workspace <workspace-id> \
   --group main \
   --type <type> \

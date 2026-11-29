@@ -1,10 +1,14 @@
 bundle/
 node_modules/
-scripts/out/
-vscode-extension/out/
-vscode-extension/node_modules/
-*.tgz
-.DS_Store
 
-# deuk-agent-rule: agent hub directory (local, not committed by default)
-.deuk-agent/
+# 로컬 임시 파일
+scratch-*.mjs
+ticket_help.txt
+*.tgz
+
+# 빌드 시 루트에서 동기화되는 산출물 (정본은 루트 LICENSE)
+vscode-extension/LICENSE
+.tmp/
+.tmp/
+logs/
+dist/

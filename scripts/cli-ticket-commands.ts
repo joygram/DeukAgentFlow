@@ -32,7 +32,6 @@ getEvidenceFlagSpecsForTargetState,
 getPhase1PlanBodyReasons,
 hasPhase2ExecutionEvidence,
 hasPlaceholderTokens,
-hasTicketCompletionEvidence,
 meetsDocsReflectedGate,
 mergeH2SectionsIntoBody,
 normalizePhase1PlanBodyHeadings,
@@ -40,7 +39,7 @@ resolveTicketType,
 TICKET_TYPES
 } from "./cli-ticket-evidence.js";
 import { isHomeStoreRoot as isHomeStoreRootDir,resolveHomeTicketDirForWorkspace } from "./cli-ticket-home.js";
-import { generateTicketId,readTicketIndexJson,syncActiveTicketId,syncToPipeline,writeTicketIndexJson } from "./cli-ticket-index.js";
+import { generateTicketId,readTicketIndexJson,syncToPipeline,writeTicketIndexJson } from "./cli-ticket-index.js";
 import { appendTicketEntry,rebuildTicketIndexFromTopicFilesIfNeeded,updateTicketEntryStatus } from "./cli-ticket-parser.js";
 import { collectTicketMarkdownFiles } from "./cli-ticket-scan.js";
 import { renderTicketWorkflowGateFailure } from "./cli-ticket-surface.js";
@@ -116,18 +115,33 @@ const PACKAGE_ROOT = resolvePackageRoot({ fromUrl: import.meta.url });
 
 
 
+function ticketIdInEntries(entries, ticketId): boolean {
+  const wanted = String(ticketId || "").trim().toLowerCase();
+  if (!wanted) return true;
+  return (entries || []).some(e => {
+    const id = String(e.id || "").toLowerCase();
+    return id === wanted || id.startsWith(wanted + "-");
+  });
+}
+
 function loadTicketIndex(opts, extra: Record<string, any> = {}) {
-  const index = rebuildTicketIndexFromTopicFilesIfNeeded(opts.workspaceRoot, {
+  let index = rebuildTicketIndexFromTopicFilesIfNeeded(opts.workspaceRoot, {
     ...opts,
     force: extra.force ?? false,
     rebuild: extra.rebuild ?? false
   });
+  // 보관함은 기본으로 읽지 않는다. 지목한 --id 가 열린 티켓 중에 없을 때만 보관함에서 찾는다.
+  if (opts.ticketId && !ticketIdInEntries(index.entries, opts.ticketId)) {
+    index = readTicketIndexJson(opts.workspaceRoot, { includeArchive: true });
+  }
 
   if (extra.autoArchiveDone === false || opts.pathOnly) {
     return index;
   }
 
-  autoArchiveDoneTickets(opts.workspaceRoot, index, opts);
+  // 보관 처리된 것이 없으면 방금 읽은 인덱스가 그대로 최신이다 — 티켓 파일 전체를 다시 훑지 않는다.
+  const archived = autoArchiveDoneTickets(opts.workspaceRoot, index, opts);
+  if (archived.length === 0) return index;
   return readTicketIndexJson(opts.workspaceRoot);
 }
 
@@ -239,7 +253,7 @@ function buildPlanBodyRequiredMessage(reasons = []) {
     `  1. Copy the template: ${templatePath}`,
     "  2. Replace every {{ ... }} block with real content.",
     "  3. Stream the body via stdin (do NOT save a file — a temp/scratchpad path cannot be read by the CLI):",
-    "     deuk-agent-flow ticket create --workspace <ws> --group main --plan-body-file - --non-interactive <<'TICKET'",
+    "     agent-flow ticket create --workspace <ws> --group main --plan-body-file - --non-interactive <<'TICKET'",
     "     # <title>",
     "     ...filled body...",
     "     TICKET"
@@ -366,7 +380,7 @@ function resolveDesignCanon(workspaceRoot, activeEntry): DesignCanonResolution {
     return { ok: false as const, reason: "티켓 Design이 설계 문서를 하나도 참조하지 않는다" };
   }
 
-  const scaffoldHint = `없으면 \`deuk-agent-flow doc scaffold --workspace <id>\` 로 골격을 만들거나 참조를 실재 경로로 고쳐라.`;
+  const scaffoldHint = `없으면 \`agent-flow doc scaffold --workspace <id>\` 로 골격을 만들거나 참조를 실재 경로로 고쳐라.`;
 
   const found: Array<{ name: string; abs: string }> = [];
   const unresolved: string[] = [];
@@ -582,7 +596,7 @@ export function buildTicketRulesGuide(opts: CliOpts = {}) {
     let area = "rules";
     let activeEntry = null;
     try {
-      const index = readTicketIndexJson(opts.workspaceRoot, { activeOnly: true });
+      const index = opts.liveIndex || readTicketIndexJson(opts.workspaceRoot, { activeOnly: true });
       const activeId = index?.activeTicketId || null;
       if (activeId) {
         const entry = (index?.entries || []).find(e => e.id === activeId);
@@ -657,7 +671,7 @@ function routeEntryNode(opts: CliOpts = {}) {
       const matchedWs = (candidates?.workspaces || []).find(w => w.path === sessionWorkspacePath);
       const wsCwd = matchedWs?.path || sessionWorkspacePath;
       boundWsCwd = wsCwd;
-      const index = readTicketIndexJson(wsCwd, { activeOnly: true });
+      const index = (wsCwd === opts.workspaceRoot && opts.liveIndex) || readTicketIndexJson(wsCwd, { activeOnly: true });
       const id = index?.activeTicketId || null;
       if (id) {
         const entry = (index?.entries || []).find(e => e.id === id);
@@ -674,7 +688,7 @@ function routeEntryNode(opts: CliOpts = {}) {
 
   if (activeId && activeWsCwd) {
     const advance = `\n\n전이 안내(다음 phase 슬롯·게이트·명령)는 여기 싣지 않는다 — ` +
-      `\`deuk-agent-flow ticket move --id ${activeId} --workspace ${opts.workspace || "<id>"} --phase <n>\` 실행 시 그 출력이 정본이다.`;
+      `\`agent-flow ticket move --id ${activeId} --workspace ${opts.workspace || "<id>"} --phase <n>\` 실행 시 그 출력이 정본이다.`;
     let ticketDisplay = `**${activeId}** (phase ${activePhase}, ${activeStatus})`;
     if (activePath) {
       const keyDir = detectConsumerTicketDir(activeWsCwd) || activeWsCwd;
@@ -877,15 +891,15 @@ function buildPhaseAdvanceHint(activeId, phase, status, lang = "en", opts: CliOp
     const flagSuffix = flagHints ? ` ${flagHints}` : "";
     const sourceSuffix = isRollback ? " --source agent" : "";
     const cmd = target === "end"
-      ? `deuk-agent-flow ticket move --id ${activeId} --to end${flagSuffix} --non-interactive`
-      : `deuk-agent-flow ticket move --id ${activeId} --phase ${targetPhaseNum}${flagSuffix}${sourceSuffix} --non-interactive`;
+      ? `agent-flow ticket move --id ${activeId} --to end${flagSuffix} --non-interactive`
+      : `agent-flow ticket move --id ${activeId} --phase ${targetPhaseNum}${flagSuffix}${sourceSuffix} --non-interactive`;
     const line = `  → ${target.padEnd(6)} (${label}):  ${cmd}`;
     if (isRollback) lastResortLines.push(line);
     else forwardLines.push(line);
   });
 
   if ((state?.actions || []).includes("discard")) {
-    lastResortLines.push(`  → discard (${ticketSurfaceText("discard", lang)}): deuk-agent-flow ticket discard --id ${activeId} --workspace <ws> --source agent --non-interactive`);
+    lastResortLines.push(`  → discard (${ticketSurfaceText("discard", lang)}): agent-flow ticket discard --id ${activeId} --workspace <ws> --source agent --non-interactive`);
   }
 
   const routeLines = [...forwardLines];
@@ -941,7 +955,7 @@ function buildDocHealthSection(nextStateName: string, opts: CliOpts = {}, lang =
 
   const health = summarizeDocHealth(root, opts);
   if (health === null) {
-    return `\n\n📄 문서 감지(Doc Oracle): 스캔 미확인 — \`deuk-agent-flow doc pollution --workspace ${wsId}\`를 직접 돌려 확인하라(자동 스캔이 실패했다, 침묵 통과 금지).`;
+    return `\n\n📄 문서 감지(Doc Oracle): 스캔 미확인 — \`agent-flow doc pollution --workspace ${wsId}\`를 직접 돌려 확인하라(자동 스캔이 실패했다, 침묵 통과 금지).`;
   }
   if (health.pollution === 0 && health.scatter === 0) return "";
 
@@ -1053,7 +1067,7 @@ function buildPlanBodyRepairPayload(reasons = []) {
       .map(r => String(r).replace(/^unfilled_placeholder:\s*/, "")),
     repair: {
       template: templatePath,
-      command: "deuk-agent-flow ticket create --workspace <ws> --group main --plan-body-file - --non-interactive --json <<'TICKET' … TICKET",
+      command: "agent-flow ticket create --workspace <ws> --group main --plan-body-file - --non-interactive --json <<'TICKET' … TICKET",
       instruction: "Copy the template, replace every {{ ... }} block with real content, then pipe the body into --plan-body-file - via a heredoc (do NOT save a file — a temp/scratchpad path cannot be read by the CLI)."
     }
   };
@@ -1100,7 +1114,7 @@ function buildUnknownRuleIdError(unknown: string[], ruleIds: string[] = [], opts
     "",
     "Cite only ids that exist. Do not invent an id, and do not paste the rule's text —",
     "the id is the pointer and PROJECT_RULE.md is the only place the wording lives.",
-    "Add a genuinely new rule with `deuk-agent-flow rule add` before citing it.",
+    "Add a genuinely new rule with `agent-flow rule add` before citing it.",
   ].join("\n");
 }
 
@@ -1128,29 +1142,6 @@ function buildRuleReferenceRequiredError(ruleIds: string[] = [], opts: CliOpts =
     "",
     "Fix: add the relevant rule id(s) — id pointer only, not the rule text — to the plan body, then re-run.",
   ].join("\n");
-}
-
-export function getAutoCloseDecision(meta, content) {
-  const checked = (content.match(/- \[x\]/gi) || []).length;
-  const unchecked = (content.match(/- \[ \]/g) || []).length;
-  const total = checked + unchecked;
-  const allDone = total > 0 && unchecked === 0;
-  const phase = Number(meta.phase || 1);
-
-  if (phase >= 3 && allDone) {
-    return { shouldClose: true, reason: `phase=${phase}, tasks=${checked}/${total} done` };
-  }
-
-  if (allDone) {
-    return { shouldClose: true, reason: `all tasks done (${checked}/${total}), phase=${phase}` };
-  }
-
-  const workflowReasons = getCloseWorkflowReasons(meta, content);
-  if (phase >= 2 && workflowReasons.length === 0 && hasTicketCompletionEvidence(content)) {
-    return { shouldClose: true, reason: `phase=${phase}, completion evidence present` };
-  }
-
-  return { shouldClose: false, reason: `phase=${phase}, tasks=${checked}/${total} done` };
 }
 
 function validateClaimAgainstTicketContent(meta, content, claim) {
@@ -1914,7 +1905,7 @@ function assertTicketWorkflowProvenance(entry, meta: Record<string, any> = {}) {
     `[VALIDATION FAILED] Ticket ${entry?.id || "unknown"} cannot be used as an execution ticket: ${reasons.join(", ")}.`,
     "This ticket file does not carry CLI creation provenance.",
     "Do not create or repair tickets by writing .deuk/tickets/**/*.md directly.",
-    "Use: npx deuk-agent-flow ticket create --title <title> --summary <summary> --plan-body \"<filled body>\" --non-interactive"
+    "Use: agent-flow ticket create --title <title> --summary <summary> --plan-body \"<filled body>\" --non-interactive"
   ].join("\n"));
 }
 
@@ -1939,7 +1930,7 @@ function resolveMainTicketForSubTicket(indexJson, opts, prevTicketEntry) {
   if (prevTicketEntry?.id || prevTicketEntry?.ticketId) return prevTicketEntry.id;
   const entries = [...(indexJson.entries || [])]
     .filter(entry => normalizeTicketGroup(entry.group, "sub") === "main")
-    .filter(entry => entry.status === "open" || entry.status === "active")
+    .filter(entry => entry.status === "open")
     .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return entries[0]?.id || null;
 }
@@ -2008,6 +1999,8 @@ function isOpenTicketEntry(entry) {
 function isAutoArchivableDoneEntry(entry) {
   const status = String(entry?.status || "").toLowerCase();
   const phase = Number(entry?.phase || 1);
+  // 이미 archived 인 항목은 대상이 아니다 — 대상으로 두면 조회 명령마다 보관 파일 전체를 다시 쓴다.
+  if (status === "archived") return false;
   return AUTO_ARCHIVE_DONE_STATUSES.has(status) || phase >= 4 || Boolean(entry?.archiveYearMonth);
 }
 
@@ -2103,7 +2096,7 @@ function buildUseNoMatchError(ticketId, candidates, cwd?, ticketsRoot?) {
 
   lines.push("");
   lines.push("Choose one explicitly:");
-  lines.push("  npx deuk-agent-flow ticket use --id <ticket-id> --non-interactive");
+  lines.push("  agent-flow ticket use --id <ticket-id> --non-interactive");
   return lines.join("\n");
 }
 
@@ -2118,16 +2111,13 @@ function selectOpenLimitCandidates(indexJson) {
 
   const currentActiveId = indexJson.activeTicketId;
   const openCandidates = openRows
-    .filter(e => e.status === "open" && e.id !== currentActiveId)
-    .sort(oldestFirst);
-  const activeCandidates = openRows
-    .filter(e => e.status === "active" && e.id !== currentActiveId)
+    .filter(e => e.id !== currentActiveId)
     .sort(oldestFirst);
   const lastResort = openRows
     .filter(e => e.id === currentActiveId)
     .sort(oldestFirst);
 
-  return [...openCandidates, ...activeCandidates, ...lastResort].slice(0, overflow);
+  return [...openCandidates, ...lastResort].slice(0, overflow);
 }
 
 function buildOpenTicketLimitError(indexJson) {
@@ -2138,13 +2128,14 @@ function buildOpenTicketLimitError(indexJson) {
   const lines = [
     `flow:[OPEN TICKET LIMIT] Open tickets: ${openRows.length}/${MAX_OPEN_TICKETS}.`,
     "Ticket creation was cancelled so open tickets do not exceed the limit.",
-    "Review the active ticket list, decide what can be archived, then create the ticket again.",
+    "End the finished ones or discard the ones no longer needed, then create the ticket again.",
     "",
     "Commands:",
-    "  npx deuk-agent-flow ticket list --active --non-interactive",
-    "  npx deuk-agent-flow ticket archive --id <ticket-id> --non-interactive",
+    "  agent-flow ticket list --workspace <id>",
+    "  agent-flow ticket move --id <ticket-id> --workspace <id> --to end ...",
+    "  agent-flow ticket discard --id <ticket-id> --workspace <id> --confirm-discard",
     "",
-    "Oldest archive candidates:"
+    "Oldest open tickets:"
   ];
 
   for (const entry of candidates.slice(0, 10)) {
@@ -2182,8 +2173,8 @@ function buildReusableTicketCreateError(entry, titleSlug) {
     `[DUPLICATE TICKET BLOCKED] A ${status} ticket already matches "${titleSlug}".`,
     `Existing ticket: ${id}`,
     "Do not guess .deuk/tickets/sub paths for closed or archived tickets.",
-    `Use: deuk-agent-flow ticket status --id ${id} --status-detail --non-interactive`,
-    `Or:  deuk-agent-flow ticket use --id ${id} --non-interactive`,
+    `Use: agent-flow ticket status --id ${id} --status-detail --non-interactive`,
+    `Or:  agent-flow ticket use --id ${id} --non-interactive`,
     "Create a new ticket only when the scope is genuinely different; use a distinct title for that scope."
   ].join("\n");
 }
@@ -2249,6 +2240,23 @@ export function archiveTicketEntry({ cwd, ticketDir, indexJson, found, opts = {}
       return { id: found.id, path: archivedRelativePath, normalized: true };
     }
     throw new Error(localizedTicket("archiveFileNotFound") + resolvedRelPath);
+  }
+
+  // 끝난 티켓은 다시 쓰이지 않는다. 보관함으로 옮기지 않고 파일을 지운다.
+  if (opts.moveFiles) {
+    const discardedRelativePath = toRepoRelativePath(cwd, absPath);
+    if (opts.dryRun) {
+      if (!isCompactTicketOutput(opts)) console.log(`ticket archive: would discard ${discardedRelativePath}`);
+      return { dryRun: true };
+    }
+    rmSync(absPath);
+    indexJson.entries = (indexJson.entries || []).filter(e => e.id !== found.id);
+    // 잡고 있던 티켓이 끝났으면 잡은 값도 비운다.
+    if (indexJson.activeTicketId === found.id) indexJson.activeTicketId = "";
+    if (!isCompactTicketOutput(opts) && !opts.quietAutoArchive) {
+      console.log(`ticket archive: discarded finished ticket ${discardedRelativePath}`);
+    }
+    return { id: found.id, path: discardedRelativePath, discarded: true };
   }
 
   const originalBody = readFileSync(absPath, "utf8");
@@ -2336,7 +2344,14 @@ function autoArchiveDoneTickets(cwd, indexJson, opts: CliOpts = {}) {
         ticketDir,
         indexJson,
         found: candidate,
-        opts: { ...opts, skipKnowledgeDistill: true, skipWorkflowQualityGate: true, quietAutoArchive: true }
+        // 끝난 상태로 확정된 티켓만 지운다. 그 밖(예: phase 만 4)은 제자리에서 archived 로 표시만 한다.
+        opts: {
+          ...opts,
+          moveFiles: AUTO_ARCHIVE_DONE_STATUSES.has(String(candidate.status || "").toLowerCase()),
+          skipKnowledgeDistill: true,
+          skipWorkflowQualityGate: true,
+          quietAutoArchive: true
+        }
       });
     } catch (err) {
       if (!isCompactTicketOutput(opts) && !opts.quietAutoArchive) {
@@ -2405,64 +2420,6 @@ function runBestEffortArchiveMoveSweep(cwd, indexJson, excludeTicketId, opts: Cl
   return { moved, errors };
 }
 
-function canAutoArchiveOpenLimit(indexJson) {
-  const openRows = (indexJson.entries || []).filter(isOpenTicketEntry);
-  if (openRows.length <= MAX_OPEN_TICKETS) {
-    return { needed: 0, candidates: [], ok: true };
-  }
-
-  const needed = openRows.length - MAX_OPEN_TICKETS;
-  const currentActiveId = indexJson.activeTicketId;
-  const candidates = openRows
-    .filter(e => e.id !== currentActiveId)
-    .sort(oldestFirst);
-  return {
-    needed,
-    candidates,
-    ok: candidates.length >= needed
-  };
-}
-
-function autoArchiveOpenLimitTickets(cwd, indexJson, opts: CliOpts = {}) {
-  const ticketDir = detectConsumerTicketDir(cwd);
-  if (!ticketDir) return [];
-
-  const { needed, candidates, ok } = canAutoArchiveOpenLimit(indexJson);
-  if (needed <= 0 || !ok) return [];
-
-  const archived = [];
-  if (!isCompactTicketOutput(opts)) {
-    console.warn("[AUTO-CLEANUP] Open-ticket limit reached. 자동으로 티켓 정리를 진행하겠습니다.");
-  }
-  for (const candidate of candidates) {
-    if (archived.length >= needed) break;
-    try {
-      const result = archiveTicketEntry({
-        cwd,
-        ticketDir,
-        indexJson,
-        found: candidate,
-        opts: { ...opts, skipKnowledgeDistill: true, quietAutoArchive: true }
-      });
-      if (!result?.id) continue;
-      archived.push(result);
-      if (!isCompactTicketOutput(opts)) {
-        console.warn(`[AUTO-CLEANUP] ${candidate.id} archived to stay within the open-ticket limit.`);
-      }
-    } catch (err) {
-      if (!isCompactTicketOutput(opts)) {
-        console.warn(`[AUTO-CLEANUP] skipped ${candidate.id}: ${err.message || err}`);
-      }
-    }
-  }
-
-  if (archived.length > 0) {
-    writeTicketIndexJson(cwd, indexJson, opts);
-  }
-
-  return archived;
-}
-
 function rollbackCreatedTicket(cwd, abs, rollbackIndexJson, opts: CliOpts = {}) {
   if (opts.dryRun) return;
   rmSync(abs, { force: true });
@@ -2485,7 +2442,7 @@ export async function runTicketCreate(opts) {
     throw new Error(
       `unexpected positional argument: "${opts.ticketId}". ` +
       `Pass the ticket title via --title (e.g. --title my-ticket-slug), not as a positional argument. ` +
-      `Run \`deuk-agent-flow ticket create --help\` for the canonical form.`
+      `Run \`agent-flow ticket create --help\` for the canonical form.`
     );
   }
   const deprecatedSectionFlags = [
@@ -2539,73 +2496,7 @@ export async function runTicketCreate(opts) {
       throw new Error(buildReusableTicketCreateError(reusableTicket, finalTitleSlug));
     }
 
-    const activeId = indexJson.activeTicketId;
-    if (activeId) {
-      const activeEntry = indexJson.entries.find(e => e.id === activeId && (e.status === "open" || e.status === "active"));
-      if (activeEntry) {
-        const activeDoc = readTicketDocument(opts.workspaceRoot, activeEntry, { action: "ticket create", requireExists: false });
-        const absPath = activeDoc.absPath;
-        let shouldClose = false;
-        let reason = "";
-
-        if (activeDoc.exists) {
-          try {
-            const { meta, content } = activeDoc;
-            const closeDecision = getAutoCloseDecision(meta, content);
-            shouldClose = closeDecision.shouldClose;
-            reason = closeDecision.reason;
-          } catch (err) {
-            reason = "could not read ticket file";
-          }
-        }
-
-        if (shouldClose) {
-          if (opts.dryRun) {
-            if (!isCompactTicketOutput(opts)) {
-              console.log(`[DRY-RUN] Would auto-close ${activeId} (${reason}).`);
-            }
-          } else {
-            activeEntry.status = "closed";
-            activeEntry.phase = 4;
-            activeEntry.updatedAt = new Date().toISOString();
-            if (existsSync(absPath)) {
-              try {
-                const body = readFileSync(absPath, "utf8");
-                const parsed = parseFrontMatter(body);
-                if ((parsed as Record<string, any>).parseError) throw new Error(parsed.parseError);
-                const ticketDocMeta = splitTicketDocMetaSection(parsed.content || "");
-                parsed.meta.status = "closed";
-                parsed.meta.phase = 4;
-                writeTicketDocument(absPath, { meta: parsed.meta, content: ticketDocMeta.body, docmeta: ticketDocMeta.docmeta });
-              } catch (err) { /* skip */ }
-            }
-            const ticketDir = detectConsumerTicketDir(opts.workspaceRoot);
-            try {
-              archiveTicketEntry({
-                cwd: opts.workspaceRoot,
-                ticketDir,
-                indexJson,
-                found: activeEntry,
-                opts: { ...opts, skipWorkflowQualityGate: true, quietAutoArchive: true }
-              });
-            } catch (err) {
-              if (!isCompactTicketOutput(opts)) {
-                console.warn(`[AUTO-CLOSE] archive skipped for ${activeId}: ${err.message || err}`);
-              }
-            }
-            writeTicketIndexJson(opts.workspaceRoot, indexJson, opts);
-            if (!isCompactTicketOutput(opts)) {
-              console.log(`[AUTO-CLOSE] ${activeId} completed (${reason}).`);
-            }
-          }
-        } else {
-          if (!isCompactTicketOutput(opts)) {
-            console.warn(`[NOTICE] Switching from ${activeId} (${reason}). Ticket stays open.`);
-          }
-        }
-      }
-    }
-
+    // 잡고 있던 티켓은 여기서 건드리지 않는다. 티켓은 명시적 종료(ticket move --to end)로만 닫힌다.
     const ticketId = generateTicketId(finalTitleSlug, indexJson);
     const finalFileName = `${ticketId}.md`;
 
@@ -2726,8 +2617,8 @@ export async function runTicketCreate(opts) {
             }
           ]
         };
-        const autoArchiveCheck = canAutoArchiveOpenLimit(simulatedIndexJson);
-        const limitError = autoArchiveCheck.ok ? null : buildOpenTicketLimitError(simulatedIndexJson);
+        // 상한을 넘으면 만들지 않고 알린다. 열린 티켓을 대신 지워 주지 않는다 — 닫기와 폐기는 명시 명령으로만.
+        const limitError = buildOpenTicketLimitError(simulatedIndexJson);
         if (limitError) {
           throw new Error(limitError);
         }
@@ -2740,20 +2631,6 @@ export async function runTicketCreate(opts) {
         createdAt: new Date().toISOString(), path, source
       }, opts);
 
-      const limitIndexJson = loadTicketIndex(opts);
-      try {
-        autoArchiveOpenLimitTickets(opts.workspaceRoot, limitIndexJson, opts);
-      } catch (err) {
-        if (!isCompactTicketOutput(opts)) {
-          console.warn(`[AUTO-CLEANUP] Failed; ticket creation will continue. ${err.message || err}`);
-        }
-      }
-
-      const limitError = buildOpenTicketLimitError(loadTicketIndex(opts));
-      if (limitError) {
-        rollbackIndexJson = buildCreateRollbackIndex(loadTicketIndex(opts), ticketId, indexJson);
-        throw new Error(limitError);
-      }
     } catch (err) {
       if (!opts.dryRun) {
         rollbackCreatedTicket(opts.workspaceRoot, abs, rollbackIndexJson, opts);
@@ -2810,7 +2687,6 @@ export async function runTicketCreate(opts) {
     }
   }
 
-  syncActiveTicketId(opts.workspaceRoot, opts);
 }
 
 export async function runTicketList(opts) {
@@ -2819,16 +2695,21 @@ export async function runTicketList(opts) {
   if (!ticketDir) {
     throw new Error(localizedTicket("noTicketSystem"));
   }
-  const index = readTicketIndexJson(opts.workspaceRoot);
-  syncActiveTicketId(opts.workspaceRoot);
-  let rows = index.entries;
+  // 열린 티켓만 보여주는 기본 목록은 보관함을 읽지 않는다. 보관분, 전체 수, project 필터가 필요한 호출만 전체를 읽는다.
+  const liveOnly = !opts.all && !opts.archived && !opts.withTotal && !opts.project;
+  const index = readTicketIndexJson(opts.workspaceRoot, {
+    activeOnly: liveOnly,
+    includeArchive: Boolean(opts.withTotal),
+    archiveDetail: Boolean(opts.all || opts.archived || opts.project)
+  });
+    let rows = index.entries;
 
   if (opts.active) {
     rows = rows.filter(e => isLiveTicketEntry(e));
   } else if (opts.archived) {
     rows = rows.filter(e => e.status === "archived");
   } else if (!opts.all) {
-    rows = rows.filter(e => e.status === "open" || e.status === "active");
+    rows = rows.filter(e => e.status === "open");
   }
   
   if (opts.group) rows = rows.filter(e => e.group === opts.group);
@@ -3168,7 +3049,7 @@ export async function runTicketHandoff(opts) {
   const rows = filterTicketEntries(index.entries, opts)
     .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
   let nextTicket = rows.find(e => e.id === index.activeTicketId && e.id !== current.id);
-  if (!nextTicket) nextTicket = rows.find(e => (e.status === "active" || e.status === "open") && e.id !== current.id);
+  if (!nextTicket) nextTicket = rows.find(e => e.status === "open" && e.id !== current.id);
 
   const out: Record<string, any> = {
     current: {
@@ -3356,8 +3237,7 @@ export async function runTicketClose(opts) {
     });
 
     if (String(opts.status || "").toLowerCase() === "closed") {
-      syncActiveTicketId(opts.workspaceRoot);
-    }
+          }
 
     const finalPath = computeTicketPath(entry);
     const finalAbsPath = makePath(opts.workspaceRoot, finalPath);
@@ -3658,8 +3538,7 @@ export async function runTicketArchive(opts) {
   if (opts.dryRun) return;
 
   writeTicketIndexJson(opts.workspaceRoot, indexJson, opts);
-  syncActiveTicketId(opts.workspaceRoot);
-  if (result?.id) {
+    if (result?.id) {
     appendTelemetryEvent(opts.workspaceRoot, {
       event: "ticket_archived",
       action: "ticket-archive",
@@ -3716,7 +3595,8 @@ export async function runTicketDiscard(opts) {
   });
   const phase = Number(meta.phase || 1);
   const status = String(meta.status || found.status || "open").toLowerCase();
-  const isDiscardablePhase = phase <= 2;
+  // 끝나지 않은 티켓이면 어느 phase 든 폐기할 수 있다 (쓰임이 없어진 티켓을 닫는 길).
+  const isDiscardablePhase = phase < 4;
   const isDiscardableStatus = status === "open" || status === "approval_required";
   if (!isDiscardablePhase || !isDiscardableStatus) {
     throw new Error(localizedTicket("discardNotDiscardable", { id: String(found.id) }));
@@ -3729,14 +3609,15 @@ export async function runTicketDiscard(opts) {
     return { id: found.id, path: relativePath, discarded: false };
   }
 
+  // 폐기 사유를 기록에 남기고 지운다. 사유를 따로 주지 않으면 용도폐기다.
+  const discardReason = String(opts.reason || "용도폐기").trim();
   rmSync(absPath, { force: true });
   const nextEntries = (indexJson.entries || []).filter(entry => entry.id !== found.id);
   writeTicketIndexJson(opts.workspaceRoot, {
     ...indexJson,
     entries: nextEntries
   }, opts);
-  syncActiveTicketId(opts.workspaceRoot);
-  appendTelemetryEvent(opts.workspaceRoot, {
+    appendTelemetryEvent(opts.workspaceRoot, {
     event: "ticket_discarded",
     action: "ticket-discard",
     ticket: found.id,
@@ -3746,7 +3627,7 @@ export async function runTicketDiscard(opts) {
     sessionMode: opts.sessionMode || "",
     originSource: opts.source || ""
   });
-  console.log(`ticket: discarded -> ${found.id}`);
+  console.log(`ticket: discarded -> ${found.id} (${discardReason})`);
   return { id: found.id, path: relativePath, discarded: true };
 }
 
@@ -3900,12 +3781,10 @@ export async function runTicketMove(opts) {
     srcIndex.entries = (srcIndex.entries || []).filter(e => e.id !== sourceEntry.id);
     writeTicketIndexJson(sourceOpts.workspaceRoot, srcIndex);
     rmSync(sourceAbs, { force: true });
-    syncActiveTicketId(sourceOpts.workspaceRoot);
 
     const dstIndex = readTicketIndexJson(targetCwd);
     dstIndex.entries = [...(dstIndex.entries || []), { ...sourceEntry, workspace: targetBreadcrumb }];
     writeTicketIndexJson(targetCwd, dstIndex);
-    syncActiveTicketId(targetCwd);
 
       console.log(`ticket: moved workspace -> ${sourceEntry.id} (${sourceMeta.breadcrumb || targetBreadcrumb})`);
       appendTelemetryEvent(targetCwd, { event: "ticket_workspace_moved", action: "ticket-move-workspace", ticket: sourceEntry.id, from: sourceOpts.workspaceRoot, to: targetCwd });
@@ -4040,8 +3919,7 @@ export async function runTicketMove(opts) {
       context: `ticket move ${entry.id}`
     });
 
-    syncActiveTicketId(opts.workspaceRoot);
-    appendTelemetryEvent(opts.workspaceRoot, {
+        appendTelemetryEvent(opts.workspaceRoot, {
       event: "ticket_phase_moved",
       action: "ticket-move",
       ticket: entry.id,
@@ -4053,6 +3931,12 @@ export async function runTicketMove(opts) {
       sessionMode: opts.sessionMode || "",
       originSource: opts.source || ""
     });
+    if (nextPhase >= 4) {
+      // 끝난 티켓은 이 자리에서 폐기하고 끝났다고만 알린다. 이어서 설 롤도, 가리킬 파일도 없다.
+      loadTicketIndex(opts);
+      console.log(`ticket: closed -> ${entry.id} (${parsedMeta.status}). 끝난 티켓 파일은 폐기됐다.`);
+      return;
+    }
     console.log(`ticket: moved -> ${entry.id} is now in Phase ${nextPhase} (${parsedMeta.status})`);
     const transitionSkills = transition.skills || [];
     if (transitionSkills.length > 0) {
@@ -4177,8 +4061,7 @@ export async function runTicketHotfix(opts) {
 
   const hotfixIndex = loadTicketIndex(opts);
   writeTicketIndexJson(opts.workspaceRoot, { ...hotfixIndex, activeTicketId: entry.id });
-  syncActiveTicketId(opts.workspaceRoot);
-  console.log(`[EMERGENCY HOTFIX] Ticket ${entry.id} is now ACTIVE. Rule policy bypassed for this session.`);
+    console.log(`[EMERGENCY HOTFIX] Ticket ${entry.id} is now ACTIVE. Rule policy bypassed for this session.`);
 
   const deriveTopic = `codegen-fix-${entry.id}`;
   const deriveSummary = `[DERIVED] Fix CodeGen source for hotfix: ${opts.reason}`;

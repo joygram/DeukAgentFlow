@@ -9,6 +9,6 @@ This surface is the current work context, not a forced-wait notice.
 
 If you need the full ticket context (plan, evidence slots):
 ```bash
-deuk-agent-flow ticket use --id {{TICKET_ID}} --non-interactive
+agent-flow ticket use --id {{TICKET_ID}} --non-interactive
 ```
 {{PHASE_ADVANCE}}

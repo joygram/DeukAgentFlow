@@ -267,7 +267,7 @@ export function runDocCommand(args: string[] = []) {
 
   if (sub === "help" || sub === "--help") {
     console.log(
-      "deuk-agent-flow doc <scaffold|scan|pollution|scatter|stale> --workspace <id> [--json]\n" +
+      "agent-flow doc <scaffold|scan|pollution|scatter|stale> --workspace <id> [--json]\n" +
       "  scaffold   docs 표준 구조와 빈 정본을 생성(내용은 채워야 할 가이드 골격)\n" +
       "  scan       docs 계층 구조를 형식 사실로 나열(공개/내부·설계/규약)\n" +
       "  pollution  설계/원칙 계층에 낀 현상·일기·실행로그 마커 검출(DR-13)\n" +

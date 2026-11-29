@@ -3,7 +3,7 @@ import { existsSync,mkdirSync,readdirSync,readFileSync,statSync,writeFileSync } 
 import { homedir } from "os";
 import { basename,dirname,posix,relative,resolve,win32 } from "path";
 import { fileURLToPath,pathToFileURL } from "url";
-import YAML from "yaml";
+import { loadYaml } from "./lazy-deps.js";
 
 export type CliOpts = Record<string, any>;
 
@@ -192,15 +192,26 @@ export function normalizeDocsLanguage(value) {
 
 const NEUTRAL_POSIX_LOCALE = /^(c|posix)(\.|@|$)/;
 
+let _osLocale: string | null = null;
+
+// OS 로케일 조회는 ICU 초기화(약 12ms)를 부른다 — 프로세스당 한 번만 한다.
+function osLocale(): string {
+  if (_osLocale === null) {
+    try {
+      _osLocale = String(Intl.DateTimeFormat().resolvedOptions().locale || "").toLowerCase();
+    } catch {
+      _osLocale = "";
+    }
+  }
+  return _osLocale;
+}
+
 export function inferDocsLanguageFromEnv(env = process.env) {
   const posix = String(env.LANG || env.LC_ALL || env.LC_MESSAGES || "").toLowerCase();
   if (posix && !NEUTRAL_POSIX_LOCALE.test(posix)) return posix.includes("ko") ? "ko" : "en";
-  try {
-    const osLocale = String(Intl.DateTimeFormat().resolvedOptions().locale || "").toLowerCase();
-    if (osLocale.includes("ko")) return "ko";
-    if (osLocale) return "en";
-  } catch {
-  }
+  const locale = osLocale();
+  if (locale.includes("ko")) return "ko";
+  if (locale) return "en";
   return "en";
 }
 
@@ -617,7 +628,21 @@ export function loadRegistrySiblingWorkspaceCandidates(startDir, opts: CliOpts =
   return { path: registryDir, root: parentRoot, workspaces, discovered: false, registry: true };
 }
 
+// 레지스트리는 한 프로세스 안에서 여러 번 조회된다(해소, 목록, 표면). 디렉터리 전체를 다시 읽지 않게
+// 프로세스 수명 동안만 기억한다. 워크스페이스를 등록/제거하는 경로는 clearWorkspaceCandidateCache 를 부른다.
+const workspaceCandidateCache = new Map<string, ReturnType<typeof readAllRegistryWorkspaceCandidates>>();
+
+export function clearWorkspaceCandidateCache(): void {
+  workspaceCandidateCache.clear();
+}
+
 export function loadAllRegistryWorkspaceCandidates(opts: CliOpts = {}) {
+  const key = resolveUserHome(opts);
+  if (!workspaceCandidateCache.has(key)) workspaceCandidateCache.set(key, readAllRegistryWorkspaceCandidates(opts));
+  return workspaceCandidateCache.get(key);
+}
+
+function readAllRegistryWorkspaceCandidates(opts: CliOpts = {}) {
   const homeDir = resolveUserHome(opts);
   const ticketsRoot = makePath([homeDir, DEUK_ROOT_DIR, "tickets"], opts);
   if (!existsSync(ticketsRoot)) return null;
@@ -871,6 +896,52 @@ export function parseFrontMatter(content) {
   return { meta: structuredClone(hit.meta), content: hit.content, parseError: hit.parseError };
 }
 
+const FLAT_KEY_LINE = /^([A-Za-z_][A-Za-z0-9_-]*):(?: (.*))?$/;
+const FLAT_PLAIN_INT = /^(0|-?[1-9][0-9]*)$/;
+// YAML 이 문자열 아닌 것으로 읽거나 문법 의미를 갖는 모양은 전부 YAML 파서로 넘긴다.
+const FLAT_NOT_PLAIN_STRING = /^[\s\[\]{}&*!|>'"%@`#?,+.~-]|: |:$| #|\s$|^(true|false|null|yes|no|on|off)$/i;
+const FLAT_SIMPLE_DOUBLE_QUOTED = /^"[^"\\]*"$|^'[^']*'$/;
+const FLAT_CONTINUATION_LINE = /^[ ]+\S/;
+const FLAT_NOT_PLAIN_CONTINUATION = /: |:$| #|^#/;
+const FLAT_NUMERIC_LIKE = /^[0-9][0-9_]*(\.[0-9_]*)?([eE][-+]?[0-9]+)?$|^0[xXoObB][0-9a-fA-F_]+$/;
+
+// 티켓 프론트매터의 대부분은 한 줄짜리 `key: 스칼라` 묶음이다. 그 모양일 때만 직접 읽고,
+// 한 줄이라도 벗어나면 null 을 돌려 YAML 파서가 전체를 읽게 한다 (결과는 YAML 과 같아야 한다).
+function parseFlatFrontMatter(lines: string[], from: number, to: number): Record<string, any> | null {
+  const meta: Record<string, any> = {};
+  let count = 0;
+  for (let i = from; i < to; i++) {
+    const match = FLAT_KEY_LINE.exec(lines[i]);
+    if (!match) return null;
+    const key = match[1];
+    const value = match[2];
+    if (value === undefined || value === "" || Object.prototype.hasOwnProperty.call(meta, key)) return null;
+    if (value === "[]") meta[key] = [];
+    else if (value === "true") meta[key] = true;
+    else if (value === "false") meta[key] = false;
+    else if (FLAT_PLAIN_INT.test(value)) {
+      const num = Number(value);
+      if (!Number.isSafeInteger(num)) return null;
+      meta[key] = num;
+    } else if (FLAT_SIMPLE_DOUBLE_QUOTED.test(value)) {
+      meta[key] = value.slice(1, -1);
+    } else if (FLAT_NOT_PLAIN_STRING.test(value) || FLAT_NUMERIC_LIKE.test(value)) return null;
+    else {
+      // 접힌 여러 줄 평문 스칼라: 들여쓴 이어지는 줄은 공백 하나로 붙는다.
+      let text = value;
+      while (i + 1 < to && FLAT_CONTINUATION_LINE.test(lines[i + 1])) {
+        const piece = lines[i + 1].trim();
+        if (FLAT_NOT_PLAIN_CONTINUATION.test(piece)) return null;
+        text += " " + piece;
+        i++;
+      }
+      meta[key] = text;
+    }
+    count++;
+  }
+  return count > 0 ? meta : null;
+}
+
 function parseFrontMatterUncached(content) {
   const lines = content.split(/\r?\n/);
   if (lines.length < 3 || lines[0].trim() !== "---") {
@@ -889,8 +960,10 @@ function parseFrontMatterUncached(content) {
 
   const metaStr = lines.slice(1, endIdx).join("\n");
   const bodyStr = lines.slice(endIdx + 1).join("\n");
+  const flat = parseFlatFrontMatter(lines, 1, endIdx);
+  if (flat) return { meta: flat, content: bodyStr, parseError: null };
   try {
-    const meta = YAML.parse(metaStr);
+    const meta = loadYaml().parse(metaStr);
     return { meta: meta || {}, content: bodyStr, parseError: null };
   } catch (err) {
     return { meta: {}, content: bodyStr, parseError: err.message || "invalid frontmatter" };
@@ -909,7 +982,7 @@ export function stripLeadingFrontMatter(content) {
 
 export function stringifyFrontMatter(meta, content) {
   const cleanMeta = sanitizeFrontMatterMeta(meta);
-  const yamlStr = YAML.stringify(cleanMeta).trim();
+  const yamlStr = loadYaml().stringify(cleanMeta).trim();
   const cleanContent = stripLeadingFrontMatter(content);
   return `---\n${yamlStr}\n---\n\n\n${cleanContent.trim()}\n`;
 }

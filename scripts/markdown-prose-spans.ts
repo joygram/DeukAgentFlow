@@ -1,4 +1,4 @@
-import { marked } from "marked";
+import { loadMarked } from "./lazy-deps.js";
 
 export type TextSpan = { start: number; end: number };
 
@@ -32,7 +32,7 @@ function walkTextSpans(tokens: any[], from: number, out: TextSpan[]): number {
 export function locateProseSpans(text: string): TextSpan[] {
   let tokens: any[];
   try {
-    tokens = marked.lexer(text);
+    tokens = loadMarked().marked.lexer(text);
   } catch {
     return [{ start: 0, end: text.length }];
   }

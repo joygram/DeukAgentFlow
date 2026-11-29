@@ -100,7 +100,7 @@ export function parseTicketArgs(argv) {
       throw new Error(
         `unknown flag: ${a}` +
         (hint ? ` (did you mean ${hint}?)` : "") +
-        `. Run \`deuk-agent-flow ticket --help\` for supported flags.`
+        `. Run \`agent-flow ticket --help\` for supported flags.`
       );
     }
     else if (out.ticketId !== undefined) {
@@ -181,7 +181,7 @@ export function parseArgs(argv) {
     else if (a === "--session-id") out.sessionId = argv[++i];
     else if (a === "-h" || a === "--help") out.help = true;
     else if (a === "--id" || a === "--ticket") {
-      throw new Error(`${a} 는 이 명령의 입력이 아니다 — 티켓 대상은 \`deuk-agent-flow ticket use <id>\` 로 옮긴 활성 티켓으로만 정해진다.`);
+      throw new Error(`${a} 는 이 명령의 입력이 아니다 — 티켓 대상은 \`agent-flow ticket use <id>\` 로 옮긴 활성 티켓으로만 정해진다.`);
     }
   }
   return out;

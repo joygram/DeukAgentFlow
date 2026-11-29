@@ -34,7 +34,7 @@ const CLI_LOCALES = {
     "init.cleanup.message": "[CLEANUP] {{action}}: {{path}}",
     "init.cleanup.summary": "[SUMMARY] {{action}} {{count}} nested generated managed pointer surface(s) under {{workspace}}.",
     "lint.rules.missingCore": "core rules file not found",
-    "lint.rules.printsCurrentBody": "Core rules must state that deuk-agent-flow rules prints the current core rules body."
+    "lint.rules.printsCurrentBody": "Core rules must state that agent-flow rules prints the current core rules body."
   },
   ko: {
     "prompts.init.heading": "DeukAgentFlow init — 워크스페이스를 설정합니다.",
@@ -69,7 +69,7 @@ const CLI_LOCALES = {
     "init.cleanup.message": "[CLEANUP] {{action}}: {{path}}",
     "init.cleanup.summary": "[SUMMARY] {{workspace}} 아래 중첩 생성 관리 포인터 표면 {{count}}개를 {{action}}.",
     "lint.rules.missingCore": "core rules 파일을 찾을 수 없습니다",
-    "lint.rules.printsCurrentBody": "Core rules는 deuk-agent-flow rules가 현재 core rules 본문을 출력한다고 명시해야 합니다."
+    "lint.rules.printsCurrentBody": "Core rules는 agent-flow rules가 현재 core rules 본문을 출력한다고 명시해야 합니다."
   }
 };
 

@@ -6,7 +6,7 @@ import { makePath,resolveUserHome } from "./cli-utils.js";
 
 function isManagedClaudePromptHookCommand(value) {
   const command = String(value || "").trim();
-  if (!/\bdeuk-agent-flow\b/.test(command)) return false;
+  if (!/\bagent-flow\b/.test(command)) return false;
   if (command === CLAUDE_USERPROMPT_SUBMIT_COMMAND) return true;
   if (/\brules\b/.test(command)) return true;
   return false;
@@ -14,7 +14,7 @@ function isManagedClaudePromptHookCommand(value) {
 
 function isManagedClaudePreToolUseHookCommand(value) {
   const command = String(value || "").trim();
-  if (!/\bdeuk-agent-flow\b/.test(command)) return false;
+  if (!/\bagent-flow\b/.test(command)) return false;
   if (command === CLAUDE_PRETOOLUSE_COMMAND) return true;
   if (/\bhook\s+pre-tool-use\b/.test(command)) return true;
   return /\brules\b/.test(command);
@@ -22,7 +22,7 @@ function isManagedClaudePreToolUseHookCommand(value) {
 
 function isManagedClaudePostToolUseHookCommand(value) {
   const command = String(value || "").trim();
-  if (!/\bdeuk-agent-flow\b/.test(command)) return false;
+  if (!/\bagent-flow\b/.test(command)) return false;
   if (command === CLAUDE_POSTTOOLUSE_COMMAND) return true;
   return /\bhook\s+post-tool-use\b/.test(command);
 }
@@ -35,14 +35,14 @@ function isManagedClaudeNormalizeEolHookCommand(value) {
 
 function isManagedClaudeStopHookCommand(value) {
   const command = String(value || "").trim();
-  if (!/\bdeuk-agent-flow\b/.test(command)) return false;
+  if (!/\bagent-flow\b/.test(command)) return false;
   if (command === CLAUDE_STOP_COMMAND) return true;
   return /\bhook\s+stop\b/.test(command);
 }
 
 function isManagedClaudeToolGuardHookCommand(value) {
   const command = String(value || "").trim();
-  if (!/\bdeuk-agent-flow\b/.test(command)) return false;
+  if (!/\bagent-flow\b/.test(command)) return false;
   if (command === CLAUDE_TOOL_GUARD_COMMAND) return true;
   return /\bhook\s+block-tool\b/.test(command);
 }

@@ -2,7 +2,7 @@ import { copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,unlinkSync,wr
 import { basename,dirname } from "path";
 import { splitTicketDocMetaSection } from "./cli-ticket-docmeta.js";
 import { writeTicketDocument } from "./cli-ticket-document.js";
-import { readTicketIndexJson,syncActiveTicketId,writeTicketIndexJson } from "./cli-ticket-index.js";
+import { readTicketIndexJson,writeTicketIndexJson } from "./cli-ticket-index.js";
 import { collectTicketMarkdownFiles,rebuildTicketIndexFromTopicFilesIfNeeded } from "./cli-ticket-parser.js";
 import {
 CliOpts,
@@ -202,7 +202,6 @@ export function performUpgradeMigration(cwd, opts: CliOpts = {}) {
 
   if (!opts.dryRun) {
     rebuildTicketIndexFromTopicFilesIfNeeded(cwd, { ...opts, force: true });
-    syncActiveTicketId(cwd);
   }
 
   return upgraded;
@@ -227,7 +226,7 @@ export function moveFileToArchive(cwd, abs, group) {
 }
 
 export function normalizeTicketPaths(cwd, opts: CliOpts = {}) {
-  const index = readTicketIndexJson(cwd);
+  const index = readTicketIndexJson(cwd, { archiveDetail: true });
   const ticketDir = detectConsumerTicketDir(cwd);
   const entries = index.entries || [];
   let modified = false;

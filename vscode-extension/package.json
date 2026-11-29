@@ -1,9 +1,9 @@
 {
-  "name": "deuk-agent-flow",
-  "displayName": "Deuk Agent Flow",
-  "description": "VS Code extension for the Deuk Agent Flow command center and ticket workspace controls.",
-  "version": "5.2.662",
-  "publisher": "deukpack",
+  "name": "agent-flow",
+  "displayName": "Agent Flow",
+  "description": "VS Code extension for the Agent Flow command center and ticket workspace controls.",
+  "version": "5.2.709",
+  "publisher": "deuklab",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -95,7 +95,7 @@
   },
   "scripts": {
     "vscode:prepublish": "tsc -p ./",
-    "compile": "tsc -p ./",
+    "compile": "tsc -p ./ && node ../scripts/out/scripts/bundle-vscode-vsix.js --skip-compile --install",
     "watch": "tsc -watch -p ./"
   },
   "devDependencies": {

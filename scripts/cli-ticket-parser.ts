@@ -35,7 +35,8 @@ export function appendTicketEntry(cwd, entry, opts: CliOpts = {}) {
   const next = { 
     version: indexJson.version || 1, 
     updatedAt: new Date().toISOString(), 
-    activeTicketId: indexJson.activeTicketId, 
+    // 방금 만든 티켓이 지금 하는 일이다 — 활성 티켓으로 올려 다음 rules 표면에 실리게 한다.
+    activeTicketId: cleanEntry.id || indexJson.activeTicketId,
     entries: [cleanEntry, ...indexJson.entries] 
   };
   writeTicketIndexJson(cwd, next, opts);
@@ -61,7 +62,7 @@ export function updateTicketEntryStatus(cwd, opts: CliOpts = {}) {
   const entry = indexJson.entries[foundIndex];
   const newStatus = opts.status || "closed";
   entry.status = newStatus;
-  if (newStatus === "open" || newStatus === "active") {
+  if (newStatus === "open") {
     delete entry.archiveYearMonth;
     delete entry.archiveDay;
   }

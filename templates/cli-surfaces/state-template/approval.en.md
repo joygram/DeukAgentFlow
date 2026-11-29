@@ -9,7 +9,7 @@
 Run the next gate only after the user sends approval.
 
 ```bash
-deuk-agent-flow ticket move \
+agent-flow ticket move \
   --id {{TICKET_ID}} \
   --phase 2 \
   --approval approved \

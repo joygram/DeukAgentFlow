@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+/**
+ * Packs vscode-extension into bundled/deuk-agent-flow.vsix for the npm tarball.
+ * Temporarily sets the extension package.json version to the root package version.
+ */
+import { execFileSync, execSync } from "child_process";
+import fs from "fs";
+import { makePath, resolvePackageRoot } from "./cli-utils.js";
+const root = resolvePackageRoot({ fromUrl: import.meta.url });
+const extDir = makePath(root, 'vscode-extension');
+const extPkgPath = makePath(extDir, 'package.json');
+const bundledDir = makePath(root, 'bundled');
+const vsixPath = makePath(bundledDir, 'deuk-agent-flow.vsix');
+const installAfterBundle = process.argv.includes('--install') || process.env.DEUK_AGENT_FLOW_INSTALL_VSIX === '1';
+const skipCompile = process.argv.includes('--skip-compile') || process.env.DEUK_AGENT_FLOW_SKIP_COMPILE === '1';
+const rootPkg = JSON.parse(fs.readFileSync(makePath(root, 'package.json'), 'utf8'));
+const extPkg = JSON.parse(fs.readFileSync(extPkgPath, 'utf8'));
+const savedPrepublish = extPkg.scripts?.['vscode:prepublish'];
+extPkg.version = rootPkg.version;
+extPkg.license = rootPkg.license || extPkg.license;
+extPkg.scripts = {
+    ...extPkg.scripts,
+    'vscode:prepublish': 'tsc -p ./',
+};
+fs.writeFileSync(extPkgPath, JSON.stringify(extPkg, null, 2) + '\n');
+try {
+    if (!fs.existsSync(bundledDir))
+        fs.mkdirSync(bundledDir, { recursive: true });
+    execSync('npm install --no-audit --no-fund --loglevel=silent', { cwd: extDir, stdio: 'inherit', shell: true });
+    if (!skipCompile) {
+        execSync('npm run compile', { cwd: extDir, stdio: 'inherit' });
+    }
+    const rootLicense = makePath(root, 'LICENSE');
+    if (fs.existsSync(rootLicense)) {
+        fs.copyFileSync(rootLicense, makePath(extDir, 'LICENSE'));
+    }
+    const vsceBin = makePath(extDir, 'node_modules', '.bin', process.platform === 'win32' ? 'vsce.cmd' : 'vsce');
+    if (!fs.existsSync(vsceBin)) {
+        console.error('[deuk-agent-flow] @vscode/vsce missing. Run npm install in vscode-extension.');
+        process.exit(1);
+    }
+    const q = (s) => (s.includes(' ') ? `"${s.replace(/"/g, '\\"')}"` : s);
+    execSync(`${q(vsceBin)} package --no-dependencies --out ${q(vsixPath)}`, { cwd: extDir, input: 'y\n', stdio: ['pipe', 'inherit', 'inherit'], shell: true });
+    if (!fs.existsSync(vsixPath)) {
+        console.error('[deuk-agent-flow] bundle-vscode: expected VSIX missing:', vsixPath);
+        process.exit(1);
+    }
+    console.log('[deuk-agent-flow] bundled VS Code extension:', vsixPath);
+    if (installAfterBundle) {
+        execFileSync(process.execPath, ['scripts/out/scripts/install-vscode-vsix.js', '--all'], { cwd: root, stdio: 'inherit' });
+    }
+}
+finally {
+    extPkg.version = rootPkg.version;
+    if (savedPrepublish === undefined) {
+        delete extPkg.scripts['vscode:prepublish'];
+    }
+    else {
+        extPkg.scripts['vscode:prepublish'] = savedPrepublish;
+    }
+    fs.writeFileSync(extPkgPath, JSON.stringify(extPkg, null, 2) + '\n');
+}
+//# sourceMappingURL=bundle-vscode-vsix.js.map

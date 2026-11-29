@@ -1,55 +1,15 @@
 #!/usr/bin/env node
 import { spawnSync } from "child_process";
-import { readFileSync,writeFileSync } from "fs";
+import { readFileSync } from "fs";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { makePath } from "./cli-utils.js";
-import { flattenPublicDocLinks } from "./public-doc-links.js";
-
-const PUBLISHED_READMES = ["README.md", "README.ko.md"];
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = makePath(__dirname, "..", "..", "..");
 const npmShell = process.platform === "win32";
-const aliasDir = makePath(rootDir, "packages", "deuk-agent-rule");
-
-export function buildAliasPackageJson(rootPkg, currentAliasPkg: Record<string, any> = {}) {
-  const version = rootPkg.version;
-  return {
-    ...currentAliasPkg,
-    name: "deuk-agent-rule",
-    version,
-    description: "Compatibility wrapper for legacy deuk-agent-rule installs.",
-    keywords: [
-      "agents-md",
-      "agent-flow",
-      "agent-workflow",
-      "ai-guardrails",
-      "agent-guardrails",
-      "deuk-family",
-    ],
-    license: rootPkg.license || currentAliasPkg.license || "Apache-2.0",
-    repository: rootPkg.repository,
-    bugs: rootPkg.bugs,
-    homepage: rootPkg.homepage,
-    files: ["bin/**/*", "README.md"],
-    bin: {
-      "deuk-agent-rule": "bin/deuk-agent-rule.js",
-      deukagentrule: "bin/deuk-agent-rule.js",
-    },
-    engines: rootPkg.engines || currentAliasPkg.engines || { node: ">=20" },
-    dependencies: {
-      "deuk-agent-flow": version,
-    },
-  };
-}
-
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
-}
-
-function writeJson(path, value) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n", "utf8");
 }
 
 function run(command, args, cwd) {
@@ -61,16 +21,6 @@ function run(command, args, cwd) {
   }
 }
 
-export function syncAliasPackageJson(paths: Record<string, any> = {}) {
-  const rootPackagePath = paths.rootPackagePath || makePath(rootDir, "package.json");
-  const aliasPackagePath = paths.aliasPackagePath || makePath(aliasDir, "package.json");
-  const rootPkg = readJson(rootPackagePath);
-  const aliasPkg = readJson(aliasPackagePath);
-  const nextAliasPkg = buildAliasPackageJson(rootPkg, aliasPkg);
-  writeJson(aliasPackagePath, nextAliasPkg);
-  return nextAliasPkg;
-}
-
 function parseArgs(argv) {
   const opts = {
     dryRun: false,
@@ -79,7 +29,6 @@ function parseArgs(argv) {
     otp: null,
     skipTests: false,
     skipSmoke: false,
-    aliasOnly: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -87,7 +36,6 @@ function parseArgs(argv) {
     if (arg === "--dry-run") opts.dryRun = true;
     else if (arg === "--skip-tests") opts.skipTests = true;
     else if (arg === "--skip-smoke") opts.skipSmoke = true;
-    else if (arg === "--alias-only") opts.aliasOnly = true;
     else if (arg === "--access") opts.access = argv[++i];
     else if (arg === "--tag") opts.tag = argv[++i];
     else if (arg === "--otp") opts.otp = argv[++i];
@@ -97,16 +45,6 @@ function parseArgs(argv) {
   }
 
   return opts;
-}
-
-export function withPublicReadmes(publish: () => void, dir = rootDir) {
-  const originals = PUBLISHED_READMES.map(name => [makePath(dir, name), readFileSync(makePath(dir, name), "utf8")]);
-  try {
-    for (const [path, text] of originals) writeFileSync(path, flattenPublicDocLinks(text), "utf8");
-    publish();
-  } finally {
-    for (const [path, text] of originals) writeFileSync(path, text, "utf8");
-  }
 }
 
 function publishArgs(opts) {
@@ -124,10 +62,8 @@ export function main(argv = process.argv.slice(2)) {
   }
 
   const opts = parseArgs(argv);
-  const aliasPkg = syncAliasPackageJson();
-
-  const packageLabel = opts.aliasOnly ? "deuk-agent-rule" : "deuk-agent-flow and deuk-agent-rule";
-  console.log(`Publishing ${packageLabel} at ${aliasPkg.version}`);
+  const rootPkg = readJson(makePath(rootDir, "package.json"));
+  console.log(`Publishing ${rootPkg.name} at ${rootPkg.version}`);
   if (opts.dryRun) {
     console.log("Dry-run mode: npm will build and validate packages without registry writes.");
   }
@@ -140,10 +76,7 @@ export function main(argv = process.argv.slice(2)) {
   }
 
   const args = publishArgs(opts);
-  if (!opts.aliasOnly) {
-    withPublicReadmes(() => run("npm", args, rootDir));
-  }
-  run("npm", args, aliasDir);
+  run("npm", args, rootDir);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

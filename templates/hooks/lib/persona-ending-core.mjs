@@ -1,4 +1,44 @@
+import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { parseMarkdown, isVerbatim } from './markdown-ast.mjs';
+import { resolveCliEntry } from './cli-gate.mjs';
+
+const TRANSCRIPT_TAIL_BYTES = 4 * 1024 * 1024;
+
+// 경로 정규화는 패키지 표준 함수(cli-utils normalizeRegistryPath)를 쓴다.
+// 다른 OS의 홈(/home/<user>, /Users/<user>)은 이 OS의 홈(os.homedir)으로 바꾼다.
+const { entry } = resolveCliEntry();
+const { normalizeRegistryPath } = await import(
+  pathToFileURL(join(dirname(entry), '..', 'scripts', 'out', 'scripts', 'cli-utils.js')).href
+);
+const FOREIGN_HOME = /^\/(?:home|Users)\/[^/]+(?=\/|$)/;
+
+export function localPath(path) {
+  const text = String(path ?? '');
+  const home = homedir();
+  if (FOREIGN_HOME.test(text) && !text.startsWith(home)) {
+    return join(home, ...text.replace(FOREIGN_HOME, '').split('/').filter(Boolean));
+  }
+  return normalizeRegistryPath(text);
+}
+
+export function readTranscriptTail(path, maxBytes = TRANSCRIPT_TAIL_BYTES) {
+  const fd = openSync(localPath(path), 'r');
+  try {
+    const size = fstatSync(fd).size;
+    const start = Math.max(0, size - maxBytes);
+    const buffer = Buffer.alloc(size - start);
+    readSync(fd, buffer, 0, buffer.length, start);
+    const text = buffer.toString('utf8');
+    if (start === 0) return text;
+    const firstBreak = text.indexOf('\n');
+    return firstBreak >= 0 ? text.slice(firstBreak + 1) : '';
+  } finally {
+    closeSync(fd);
+  }
+}
 
 const SCRIPT_RANGES = [
   [0x0041, 0x005a],
@@ -58,16 +98,16 @@ function hasToolResult(entry) {
 }
 
 export function currentTurnText(transcript) {
-  const entries = [];
-  for (const line of transcript.split('\n')) {
-    if (line.trim() === '') continue;
-    try {
-      entries.push(JSON.parse(line));
-    } catch {}
-  }
+  const lines = transcript.split('\n');
   const collected = [];
-  for (let index = entries.length - 1; index >= 0; index -= 1) {
-    const entry = entries[index];
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    if (lines[index].trim() === '') continue;
+    let entry;
+    try {
+      entry = JSON.parse(lines[index]);
+    } catch {
+      continue;
+    }
     if (entry.type === 'user' && !hasToolResult(entry)) break;
     if (entry.type !== 'assistant') continue;
     const parts = entry.message?.content ?? [];

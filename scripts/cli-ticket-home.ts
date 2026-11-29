@@ -3,7 +3,7 @@ import { createHash,randomUUID } from "crypto";
 import { copyFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync } from "fs";
 import { dirname } from "path";
 import { collectTicketMarkdownFiles } from "./cli-ticket-scan.js";
-import { CliOpts,DEUK_ROOT_DIR,LEGACY_DEUK,TICKET_SUBDIR,WORKSPACE_MARKER_FILE,PROJECT_RULE_FILE,basenameAnyOS,getProjectRulePath,getSiblingWorkspaceRegistryRoot,hasWorkspaceMarker,isHomeDirectChild,makePath,normalizeRegistryPath,readJsonFile,registerTicketHomeModule,resolveUserHome } from "./cli-utils.js";
+import { clearWorkspaceCandidateCache,CliOpts,DEUK_ROOT_DIR,LEGACY_DEUK,TICKET_SUBDIR,WORKSPACE_MARKER_FILE,PROJECT_RULE_FILE,basenameAnyOS,getProjectRulePath,getSiblingWorkspaceRegistryRoot,hasWorkspaceMarker,isHomeDirectChild,makePath,normalizeRegistryPath,readJsonFile,registerTicketHomeModule,resolveUserHome } from "./cli-utils.js";
 
 const WORKSPACE_ID_FILE = "workspace-id";
 
@@ -142,8 +142,11 @@ export function readWorkspaceMeta(homeDir) {
 
 function writeWorkspaceStoreMarkers(homeDir, { uuid, path, name }, opts: CliOpts = {}) {
   if (opts.dryRun) return;
+  clearWorkspaceCandidateCache();
   mkdirSync(homeDir, { recursive: true });
-  const meta = { uuid, path, name, updatedAt: new Date().toISOString() };
+  // 같은 파일에 실린 다른 값(티켓 상태 등)은 그대로 둔다.
+  const existing = readJsonFile(makePath(homeDir, WORKSPACE_META_FILE), null) || {};
+  const meta = { ...existing, uuid, path, name, updatedAt: new Date().toISOString() };
   writeFileSync(makePath(homeDir, WORKSPACE_META_FILE), JSON.stringify(meta, null, 2) + "\n", "utf8");
   for (const ent of readdirSync(homeDir, { withFileTypes: true })) {
     if (ent.isFile() && ent.name.startsWith("wp-") && ent.name !== `wp-${name}`) {
@@ -307,6 +310,7 @@ function listGhostTicketFolders(opts: CliOpts = {}) {
 
 export function pruneGhostWorkspaces(opts: CliOpts = {}) {
   const apply = Boolean(opts.apply);
+  clearWorkspaceCandidateCache();
   const ghosts = listGhostTicketFolders(opts);
   const removed = [];
   for (const { key, dir } of ghosts) {

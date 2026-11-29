@@ -14,12 +14,12 @@ import { readTicketIndexJson } from "./cli-ticket-index.js";
 import { performUpgradeMigration } from "./cli-ticket-migration.js";
 import { collectTicketMarkdownFiles } from "./cli-ticket-scan.js";
 import { runUsage } from "./cli-usage-commands.js";
-import { CliOpts,DEUK_ROOT_DIR,INIT_CONFIG_VERSION,LEGACY_DEUK,findWorkspaceRoot,getUserInitConfigPath,loadInitConfig,loadWorkspaceCandidates,localized,makePath,parseFrontMatter,readJsonFile,resolveDocsLanguage,resolvePackageRoot,resolveUserHome,resolveWorkspaceTarget,setSurfaceLocale } from "./cli-utils.js";
+import { CliOpts,DEUK_ROOT_DIR,INIT_CONFIG_VERSION,LEGACY_DEUK,findWorkspaceRoot,getUserInitConfigPath,loadInitConfig,loadWorkspaceCandidates,localized,makePath,normalizeRegistryPath,parseFrontMatter,readJsonFile,resolveDocsLanguage,resolvePackageRoot,resolveUserHome,resolveWorkspaceTarget,setSurfaceLocale } from "./cli-utils.js";
 
 const CLI_TEXT = {
   approvalSurfaceRemoved: {
-    ko: "ticket context 는 승인 표면에서 제거되었다. 다음을 쓰라: deuk-agent-flow ticket move --id <ticket-id> --phase 2 --approval approved --non-interactive",
-    en: "ticket context has been removed from the approval surface. Use: deuk-agent-flow ticket move --id <ticket-id> --phase 2 --approval approved --non-interactive",
+    ko: "ticket context 는 승인 표면에서 제거되었다. 다음을 쓰라: agent-flow ticket move --id <ticket-id> --phase 2 --approval approved --non-interactive",
+    en: "ticket context has been removed from the approval surface. Use: agent-flow ticket move --id <ticket-id> --phase 2 --approval approved --non-interactive",
   },
   reportRemoved: {
     ko: "ticket report/reports 는 제거되었다(#727). report 는 낡은 cwd 산물이었다.",
@@ -156,11 +156,6 @@ async function main() {
     if (noun === "language" && verb === "gate") {
       const { runPersonaLanguageGate } = await import("./cli-persona-commands.js");
       runPersonaLanguageGate(await readStdinWithTimeout(2000));
-      return;
-    }
-    if (noun === "ending" && verb === "gate") {
-      const { runPersonaEndingGate } = await import("./cli-persona-commands.js");
-      runPersonaEndingGate(await readStdinWithTimeout(2000));
       return;
     }
     if (noun === "verbosity" && verb === "gate") {
@@ -491,6 +486,7 @@ function shouldRunEntryAutoMigration(sub, rest = []) {
   if (sub === "config") return false;
   if (rest.some(arg => arg === "-h" || arg === "--help" || arg === "help")) return false;
   if (sub === "rules") return false;
+  if (sub === "ticket") return false; // 정리 작업은 init 전용 — 티켓 명령엔 안 붙임
   return true;
 }
 
@@ -514,6 +510,28 @@ function resolveWorkspaceIdFromHookCwd(hookCwd: string, opts: CliOpts = {}): str
   } catch {
     return "";
   }
+}
+
+function resolveWorkspaceIdFromCwd(cwd: string, opts: CliOpts = {}): string {
+  if (!cwd) return "";
+  const key = (value: string) => {
+    const normalized = normalizeRegistryPath(value).replace(/[\\/]+$/, "");
+    return /^[A-Za-z]:/.test(normalized) ? normalized.toLowerCase() : normalized;
+  };
+  const here = key(cwd);
+  const candidates = loadWorkspaceCandidates("", { platform: "any", homeDir: opts.homeDir });
+  let bestId = "";
+  let bestLength = 0;
+  for (const workspace of candidates?.workspaces || []) {
+    if (!workspace.id || !workspace.path) continue;
+    const root = key(workspace.path);
+    const inside = here === root || here.startsWith(root + "\\") || here.startsWith(root + "/");
+    if (inside && root.length > bestLength) {
+      bestId = String(workspace.id);
+      bestLength = root.length;
+    }
+  }
+  return bestId;
 }
 
 function bindRequestedWorkspace(opts: CliOpts = {}) {
@@ -729,7 +747,7 @@ async function runRulesShow(opts: CliOpts = {}) {
   const content = process.platform === "win32" && !isWslEnv
     ? rawContent.replace(
         /```bash\n[\s\S]*?```/,
-        "```powershell\ndeuk-agent-flow ticket create `\n  --title \"<short-title>\" `\n  --summary \"<one-line summary>\" `\n  --scope \"범위:<파일/함수> 요구사항:<원하는 결과> 접근법:<방법>\" `\n  --plan \"1.<실행 단계>\" `\n  --analysis \"원인:<근본 원인> <file:line 증거> 가설:<가설>\" `\n  --direction \"<개선 방향>\" `\n  --non-interactive\n```"
+        "```powershell\nagent-flow ticket create `\n  --title \"<short-title>\" `\n  --summary \"<one-line summary>\" `\n  --scope \"범위:<파일/함수> 요구사항:<원하는 결과> 접근법:<방법>\" `\n  --plan \"1.<실행 단계>\" `\n  --analysis \"원인:<근본 원인> <file:line 증거> 가설:<가설>\" `\n  --direction \"<개선 방향>\" `\n  --non-interactive\n```"
       )
     : rawContent;
   const sectionContent = opts.section ? extractMarkdownHeadingSection(content, opts.section) : content;
@@ -743,17 +761,24 @@ async function runRulesShow(opts: CliOpts = {}) {
 
   let effectiveCwd = "";
   let effectiveWorkspaceName = opts.workspace || "";
+  let cwdResolvedId = "";
   if (!opts.section) {
-    const bound = bindRequestedWorkspace(opts);
+    if (!opts.workspace && !opts.hookCwd) {
+      cwdResolvedId = resolveWorkspaceIdFromCwd(opts.invocationCwd || process.cwd(), opts);
+    }
+    const bound = bindRequestedWorkspace(cwdResolvedId ? { ...opts, workspace: cwdResolvedId } : opts);
     effectiveCwd = bound.workspacePath;
     effectiveWorkspaceName = bound.workspaceId || effectiveWorkspaceName;
     if (effectiveCwd) syncProjectRuleIdLines(effectiveCwd, pkgRoot, Boolean(opts.dryRun), opts);
   }
 
   let surfacePhase = "entry";
+  // 잡은 티켓은 이 호출에서 한 번만 읽고, 표면을 조립하는 쪽에 그대로 넘긴다.
+  let liveIndex = null;
   if (!opts.section && effectiveCwd) {
     try {
       const index = readTicketIndexJson(effectiveCwd, { activeOnly: true });
+      liveIndex = index;
       const activeId = index?.activeTicketId || null;
       if (activeId) {
         const entry = (index?.entries || []).find(e => e.id === activeId);
@@ -768,17 +793,18 @@ async function runRulesShow(opts: CliOpts = {}) {
   console.log(composePhaseEntryRules(content, surfacePhase).trimEnd());
 
   if (!opts.section && !hasManagedAgentWorkspace(effectiveCwd)) {
-    let registeredCount = 0;
+    let registeredIds: string[] = [];
     try {
       const candidates = loadWorkspaceCandidates("", { platform: "any", homeDir: opts.homeDir });
-      registeredCount = (candidates?.workspaces || []).filter(w => w.id).length;
+      registeredIds = (candidates?.workspaces || []).map(w => String(w.id || "")).filter(Boolean).sort((a, b) => a.localeCompare(b));
     } catch { /* registry unreadable */ }
+    const registeredCount = registeredIds.length;
     if (registeredCount > 0) {
-      
       console.log(`\n## Next Action\n🛠️ 워크스페이스 미지정 — 지금 네가 지정하라. 사용자에게 묻지 마라.\n` +
-        `워크스페이스는 레지스트리에서 \`--workspace\`로만 해소되며 cwd·환경변수·이전 호출로 추측하지 않는다. ` +
-        `등록된 워크스페이스 ${registeredCount}개 — 지금 \`deuk-agent-flow workspace list\`를 실행하고, ` +
-        `사용자 요청이 가리키는 워크스페이스를 골라 \`deuk-agent-flow rules ticket --workspace <id>\`로 다시 호출하라. ` +
+        `\`--workspace\`가 없고 cwd가 등록 워크스페이스 안이 아니어서 해소되지 않았다. 환경변수·이전 호출로는 추측하지 않는다. ` +
+        `등록된 워크스페이스 ${registeredCount}개: ${registeredIds.join(", ")}\n` +
+        `\`workspace list\`를 따로 실행하지 않는다 — 위 목록에서 ` +
+        `사용자 요청이 가리키는 워크스페이스를 골라 \`agent-flow rules ticket --workspace <id>\`로 다시 호출하라. ` +
         `지정은 저장되지 않으므로 이후 모든 호출에 \`--workspace\`를 함께 넘긴다.\n` +
         `이것은 승인 대기가 아니다 — \`--workspace\`는 네가 채울 수 있는 슬롯이므로 채우고 진행한다. ` +
         `이 표면을 그대로 사용자에게 전달하며 선택을 요구하는 것은 회피이며, 그것이 이 게이트가 막는 사고다. ` +
@@ -789,7 +815,12 @@ async function runRulesShow(opts: CliOpts = {}) {
     return;
   }
   if (!opts.section && hasManagedAgentWorkspace(effectiveCwd)) {
-    const ticketOpts = { ...opts, cwd: effectiveCwd, workspaceRoot: effectiveCwd, workspace: effectiveWorkspaceName, ruleSurface: "ticket" };
+    if (cwdResolvedId && effectiveWorkspaceName) {
+      console.log(`\n## Workspace\n📦 워크스페이스 = ${effectiveWorkspaceName} (cwd로 해소). ` +
+        `사용자 요청이 다른 워크스페이스를 가리키면 \`agent-flow rules ticket --workspace <id>\`로 다시 호출한다. ` +
+        `티켓 명령에는 \`--workspace ${effectiveWorkspaceName}\`를 넘긴다 — 지정은 저장되지 않는다.`);
+    }
+    const ticketOpts = { ...opts, cwd: effectiveCwd, workspaceRoot: effectiveCwd, workspace: effectiveWorkspaceName, ruleSurface: "ticket", liveIndex };
     const ticketRules = buildTicketRulesGuide(ticketOpts);
     if (ticketRules && ticketRules.trim()) {
       console.log("\n" + ticketRules.trimEnd());
@@ -797,14 +828,45 @@ async function runRulesShow(opts: CliOpts = {}) {
   }
 }
 
-function composePhaseEntryRules(content = "", surfacePhase = "entry") {
-  let parsed;
-  try {
-    parsed = parseFrontMatter(content);
-  } catch {
-    return "";
+// 프론트매터의 `surface:` 블록은 `  key: ["절", ...]` 한 줄짜리 묶음이고 값은 JSON 배열과 같은 표기다.
+// 그 모양일 때만 직접 읽는다. 한 줄이라도 벗어나면 null 을 돌려 YAML 파서가 읽게 한다.
+function readSurfaceBlock(content = ""): { surface: Record<string, string[]>; content: string } | null {
+  const lines = String(content).split(/\r?\n/);
+  if (lines[0]?.trim() !== "---") return null;
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+  if (end < 0) return null;
+  const start = lines.findIndex((line, index) => index > 0 && index < end && line === "surface:");
+  if (start < 0) return null;
+  const surface: Record<string, string[]> = {};
+  for (let i = start + 1; i < end; i++) {
+    const line = lines[i];
+    if (/^\S/.test(line)) break;
+    if (/^\s*(#.*)?$/.test(line)) continue;
+    const match = /^  ([A-Za-z0-9_]+): (\[.*\])\s*$/.exec(line);
+    if (!match) return null;
+    let value;
+    try {
+      value = JSON.parse(match[2]);
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(value) || !value.every(item => typeof item === "string")) return null;
+    surface[match[1]] = value;
   }
-  const surface = parsed?.meta?.surface;
+  return { surface, content: lines.slice(end + 1).join("\n") };
+}
+
+function composePhaseEntryRules(content = "", surfacePhase = "entry") {
+  let parsed: { surface: any; content: string } | null = readSurfaceBlock(content);
+  if (!parsed) {
+    try {
+      const full = parseFrontMatter(content);
+      parsed = { surface: full?.meta?.surface, content: full?.content || "" };
+    } catch {
+      return "";
+    }
+  }
+  const surface = parsed.surface;
   if (!surface || typeof surface !== "object") return "";
 
   const always = Array.isArray(surface.always) ? surface.always : [];
@@ -896,6 +958,27 @@ function syncClaudeHookLibrary() {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, next);
   }
+  registerClaudeDenyHook(makePath(sourceDir, "deny-rules.json"));
+}
+
+const DENY_HOOK_COMMAND = 'node "$HOME/.claude/hooks/lib/deny.mjs"';
+
+function registerClaudeDenyHook(sheetPath) {
+  if (!existsSync(sheetPath)) return;
+  const settingsPath = makePath(resolveUserHome(), ".claude", "settings.json");
+  const tools = new Set<string>();
+  for (const rule of JSON.parse(readFileSync(sheetPath, "utf8"))) {
+    if (rule.on) for (const tool of rule.tools) tools.add(tool);
+  }
+  const matcher = [...tools].sort().join("|");
+  const settings = existsSync(settingsPath) ? JSON.parse(readFileSync(settingsPath, "utf8") || "{}") : {};
+  settings.hooks ??= {};
+  const entries = (settings.hooks.PreToolUse ??= []);
+  const owned = entries.filter((entry) => (entry.hooks ?? []).some((hook) => hook.command === DENY_HOOK_COMMAND));
+  if (owned.length === 1 && owned[0].matcher === matcher && owned[0].hooks.length === 1) return;
+  settings.hooks.PreToolUse = entries.filter((entry) => !owned.includes(entry));
+  settings.hooks.PreToolUse.push({ matcher, hooks: [{ type: "command", command: DENY_HOOK_COMMAND }] });
+  writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`);
 }
 
 function collectHookFiles(root, prefix = "") {
@@ -957,10 +1040,10 @@ function printTicketGuide(action = "", opts: CliOpts = {}) {
 
 function buildTicketUsageGuide() {
   return [
-    "deuk-agent-flow ticket — manage workflow tickets",
+    "agent-flow ticket — manage workflow tickets",
     "",
     "Usage:",
-    "  deuk-agent-flow ticket <command> --workspace <name> [options]",
+    "  agent-flow ticket <command> --workspace <name> [options]",
     "",
     "Commands:",
     "  create    Create a ticket (requires --title, --summary, --plan-body)",
@@ -995,7 +1078,7 @@ function buildTicketUsageGuide() {
     "  --dry-run              Preview the rewrite without writing",
     "",
     "For the full rules gate (project rules, memory, next action), run:",
-    "  deuk-agent-flow rules"
+    "  agent-flow rules"
   ].join("\n");
 }
 

@@ -132,7 +132,9 @@ export function readTicketDocument(cwd, entry, options: Record<string, any> = {}
     body,
     ...parsed,
     content: ticketDocMeta.body,
-    docmeta: ticketDocMeta.docmeta,
+    // DocMeta 는 꺼낼 때만 파싱된다 (splitTicketDocMetaSection 의 지연 접근자를 그대로 잇는다).
+    get docmeta() { return ticketDocMeta.docmeta; },
+    set docmeta(value) { ticketDocMeta.docmeta = value; },
     docmetaRaw: ticketDocMeta.docmetaRaw
   };
 }

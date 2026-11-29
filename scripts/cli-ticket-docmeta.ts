@@ -1,4 +1,4 @@
-import YAML from "yaml";
+import { loadYaml } from "./lazy-deps.js";
 
 export function splitTicketDocMetaSection(content = "") {
   const src = String(content || "");
@@ -12,24 +12,38 @@ export function splitTicketDocMetaSection(content = "") {
   const docmetaSection = lines.slice(start).join("\n").trim();
   const fence = docmetaSection.match(/```(?:ya?ml)?\s*\n([\s\S]*?)\n```/i);
   const docmetaRaw = fence ? fence[1].trim() : "";
-  let docmeta = null;
-  if (docmetaRaw) {
-    try {
-      const docs = YAML.parseAllDocuments(docmetaRaw)
-        .map(doc => doc.toJSON())
-        .filter(value => value && typeof value === "object");
-      if (docs.length === 0) {
-        docmeta = null;
-      } else if (docs.length === 1) {
-        docmeta = docs[0];
-      } else {
-        docmeta = Object.assign({}, ...docs);
+  // DocMeta YAML 은 읽는 쪽이 실제로 꺼낼 때만 파싱한다 — 본문만 쓰는 호출(표면 조립)이 YAML 로딩을 물지 않게.
+  let parsed = false;
+  let docmeta: Record<string, any> | null = null;
+  return {
+    body,
+    docmetaRaw,
+    get docmeta() {
+      if (!parsed) {
+        parsed = true;
+        docmeta = parseDocMetaYaml(docmetaRaw);
       }
-    } catch {
-      docmeta = null;
-    }
+      return docmeta;
+    },
+    set docmeta(value) {
+      parsed = true;
+      docmeta = value;
+    },
+  };
+}
+
+function parseDocMetaYaml(docmetaRaw: string): Record<string, any> | null {
+  if (!docmetaRaw) return null;
+  try {
+    const docs = loadYaml().parseAllDocuments(docmetaRaw)
+      .map(doc => doc.toJSON())
+      .filter(value => value && typeof value === "object");
+    if (docs.length === 0) return null;
+    if (docs.length === 1) return docs[0];
+    return Object.assign({}, ...docs);
+  } catch {
+    return null;
   }
-  return { body, docmetaRaw, docmeta };
 }
 
 
@@ -93,8 +107,8 @@ export function appendTicketDocMetaSection(content = "", docmeta = null) {
   const body = splitTicketDocMetaSection(content).body.trimEnd();
   if (!docmeta || typeof docmeta !== "object") return `${body}\n`;
   const { immutable, updatable } = splitDocMetaContract(docmeta);
-  const immutableYaml = YAML.stringify(immutable).trim();
-  const updatableYaml = YAML.stringify(updatable).trim();
+  const immutableYaml = loadYaml().stringify(immutable).trim();
+  const updatableYaml = loadYaml().stringify(updatable).trim();
   const yamlStr = `${immutableYaml}\n---\n${updatableYaml}`;
   return `${body}\n\n## DocMeta\n\n\`\`\`yaml\n${yamlStr}\n\`\`\`\n`;
 }

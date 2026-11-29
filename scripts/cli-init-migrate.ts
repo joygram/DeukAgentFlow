@@ -177,34 +177,9 @@ export function removeLegacyWorkspaceConfig(cwd, dryRun) {
 }
 
 export function removeNestedLegacyWorkspaceConfigs(cwd, dryRun, ignoreDirs = []) {
-  const ignored = new Set([...(ignoreDirs || []), ".git", "node_modules", ".cache"]);
-  const roots = [];
-
-  function visit(dir) {
-    let entries = [];
-    try {
-      entries = sortedDirEntries(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    if (existsSync(getWorkspaceInitConfigPath(dir))) roots.push(dir);
-
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      if (ignored.has(entry.name)) continue;
-      if (entry.name === DEUK_ROOT_DIR || LEGACY_DEUK.dirs.includes(entry.name)) continue;
-      visit(makePath(dir, entry.name));
-    }
-  }
-
-  visit(cwd);
-
-  let migrated = 0;
-  for (const root of roots) {
-    if (removeLegacyWorkspaceConfig(root, dryRun)) migrated += 1;
-  }
-  return migrated;
+  // 워크스페이스 루트만 확인. 트리 탐색 안 함.
+  if (!existsSync(getWorkspaceInitConfigPath(cwd))) return 0;
+  return removeLegacyWorkspaceConfig(cwd, dryRun) ? 1 : 0;
 }
 
 function sortedDirEntries(dir: string, options: { withFileTypes: true }): Dirent[];
@@ -428,39 +403,9 @@ const AUTO_MIGRATION_SKIP_DIRS = new Set([
 
 export function removeFragmentedLocalAgentSurfaces(cwd, dryRun) {
   let removed = removeLegacyPaths(cwd, dryRun, CANONICAL_INIT_CLEANUP_PATHS.localAgentSurfaces, "local agent surface");
-  const stack = [cwd];
-  const visited = new Set();
-
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (!current || visited.has(current) || !existsSync(current)) continue;
-    visited.add(current);
-
-    let entries = [];
-    try {
-      entries = sortedDirEntries(current, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-
-    for (const relPath of CANONICAL_INIT_CLEANUP_PATHS.localAgentSurfaces) {
-      const target = makePath(current, relPath);
-      if (!existsSync(target)) continue;
-      if (!dryRun) rmSync(target, { recursive: true, force: true });
-      console.log(`[CLEANUP] removed fragmented local agent surface: ${toRepoRelativePath(cwd, target)}`);
-      removed += 1;
-    }
-
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      if (AUTO_MIGRATION_SKIP_DIRS.has(entry.name)) continue;
-      stack.push(makePath(current, entry.name));
-    }
-
-    for (const relDir of [".cursor", ".claude", ".codex", ".windsurf", ".aiassistant"]) {
-      removeEmptyDirsBottomUp(makePath(current, relDir), cwd, dryRun);
-    }
+  // 워크스페이스 루트만 확인. 트리 탐색 안 함.
+  for (const relDir of [".cursor", ".claude", ".codex", ".windsurf", ".aiassistant"]) {
+    removeEmptyDirsBottomUp(makePath(cwd, relDir), cwd, dryRun);
   }
-
   return removed;
 }

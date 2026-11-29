@@ -1,5 +1,5 @@
 
-import { createMachine,initialTransition,transition } from "xstate";
+import { loadXstate } from "./lazy-deps.js";
 import { diagnoseExecutionEvidence,diagnoseVerificationEvidence } from "./cli-ticket-evidence.js";
 import { isTicketEvidenceKeySatisfied } from "./ticket-evidence-validators.js";
 import { TICKET_WORKFLOW,TICKET_WORKFLOW_EVIDENCE,roleLabelForPhase,skillsForStateName } from "./ticket-workflow.js";
@@ -44,7 +44,7 @@ function buildMachineStates() {
 let _machine = null;
 function getMachine() {
   if (!_machine) {
-    _machine = createMachine({
+    _machine = loadXstate().createMachine({
       id: "ticket-flow",
       initial: "phase1",
       states: buildMachineStates()
@@ -54,7 +54,7 @@ function getMachine() {
 }
 
 function snapshotForState(stateName) {
-  const [init] = initialTransition(getMachine());
+  const [init] = loadXstate().initialTransition(getMachine());
   return { ...init, value: stateName };
 }
 
@@ -71,7 +71,7 @@ export function machineTransition(fromStateName, targetStateName, evidence = {})
     return { allowed: false, reason: "transition_not_declared", to: fromStateName, role: roleForStateName(fromStateName), missingEvidence: [] };
   }
   const snapshot = snapshotForState(fromStateName);
-  const [next] = transition(getMachine(), snapshot, {
+  const [next] = loadXstate().transition(getMachine(), snapshot, {
     type: eventForTarget(targetStateName),
     evidence
   } as any);

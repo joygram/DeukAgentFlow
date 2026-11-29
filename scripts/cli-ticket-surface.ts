@@ -87,13 +87,13 @@ export function renderTicketWorkflowGateFailure({ ticketId = "<ticket-id>", work
   lines.push("");
   lines.push(t("runAfterApproval"));
   lines.push("```bash");
-  lines.push(`deuk-agent-flow ticket move --id ${ticketId} --workspace ${workspace || "<workspace-id>"} --phase 2 --approval approved --non-interactive`);
+  lines.push(`agent-flow ticket move --id ${ticketId} --workspace ${workspace || "<workspace-id>"} --phase 2 --approval approved --non-interactive`);
   lines.push("```");
   lines.push("");
   lines.push(t("noSelfApprove"));
   lines.push(t("noForceJump"));
   lines.push("```bash");
-  lines.push(`deuk-agent-flow ticket discard --id ${ticketId} --workspace ${workspace || "<workspace-id>"} --non-interactive`);
+  lines.push(`agent-flow ticket discard --id ${ticketId} --workspace ${workspace || "<workspace-id>"} --non-interactive`);
   lines.push("```");
   lines.push("");
   lines.push(`${t("docmetaValidation")}: ${docmeta.validation?.status || t("unknown")}`);

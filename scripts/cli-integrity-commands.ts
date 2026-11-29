@@ -1,12 +1,12 @@
 import { CliOpts } from "./cli-utils.js";
-import { deleteNarrativeRow, narrativeRowCount, upsertNarrativeRow } from "./integrity-narrative-db.js";
+import { deleteNarrativeRow, narrativeRowCount, upsertNarrativeRow } from "./integrity-narrative-store.js";
 import { compiledNarrativePatterns, loadNarrativeSeed, matchNarrativeLabels, mergedNarrativeRows } from "./integrity-narrative-source.js";
 
 export function printIntegrityGuide(): void {
-  console.log(`deuk-agent-flow integrity — 보고 무결성 패턴 관리
+  console.log(`agent-flow integrity — 보고 무결성 패턴 관리
 
 Usage:
-  deuk-agent-flow integrity narrative <command> [options]
+  agent-flow integrity narrative <command> [options]
 
 Commands:
   list                      씨앗+등록분 병합 결과를 출력한다
@@ -16,7 +16,7 @@ Commands:
 
 Notes:
   씨앗 SSOT 는 templates/integrity/narrative.seed.jsonl 이며 패키지와 함께 배포된다.
-  등록분은 ~/.deuk/integrity/narrative.db 에 쌓이고 같은 label 이면 씨앗을 덮는다.
+  등록분은 ~/.deuk/integrity/narrative.json 에 쌓이고 같은 label 이면 씨앗을 덮는다.
   따라서 씨앗 개정이 등록분을 지우지 않는다.`);
 }
 

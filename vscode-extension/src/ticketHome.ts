@@ -31,7 +31,7 @@ export interface CliTicketEntry {
 
 function runCli(args: string[]): Promise<{ stdout: string; code: number }> {
   return new Promise((resolve) => {
-    execFile('deuk-agent-flow', args, { encoding: 'utf8', shell: true }, (err, stdout) => {
+    execFile('agent-flow', args, { encoding: 'utf8', shell: true }, (err, stdout) => {
       resolve({ stdout: stdout || '', code: err ? (err as NodeJS.ErrnoException & { code?: number }).code ?? 1 : 0 });
     });
   });

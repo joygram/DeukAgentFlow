@@ -137,7 +137,7 @@ export async function runTelemetry(opts) {
     await migrateAction(opts);
   } else {
     console.error("Unknown telemetry action: " + action);
-    console.log("Usage: npx deuk-agent-flow telemetry <log|sync|summary|migrate> [options]");
+    console.log("Usage: agent-flow telemetry <log|sync|summary|migrate> [options]");
   }
 }
 
@@ -324,9 +324,6 @@ async function migrateAction(opts) {
 }
 
 export function appendTelemetryRecord(cwd, entry: Record<string, any> = {}) {
-  const telemetryPath = resolveTelemetryPath(cwd);
-  const telemetryDir = makePath(resolveHomeTicketDirForWorkspace(cwd));
-  if (!existsSync(telemetryDir)) mkdirSync(telemetryDir, { recursive: true });
   const occurredAt = entry.occurredAt || new Date().toISOString();
   const event = resolveTelemetryEvent(entry);
   const payload = {
@@ -363,8 +360,8 @@ export function appendTelemetryRecord(cwd, entry: Record<string, any> = {}) {
     outcome: normalizeEnum(entry.outcome, OUTCOMES),
     qualityScore: normalizeQualityScore(entry.qualityScore),
     synced: false
-  };
-  appendFileSync(telemetryPath, JSON.stringify(payload) + "\n", "utf8");
+  } as Record<string, any>;
+  // 텔레메트리 기록은 폐기됐다. 호출부가 받는 값만 돌려주고 파일에는 쓰지 않는다.
   return payload;
 }
 

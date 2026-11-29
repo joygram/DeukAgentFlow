@@ -1,5 +1,4 @@
 import { parseMarkdown } from './markdown-ast.mjs';
-import { readPayload, deny, allow } from './shell-ast.mjs';
 
 const LINE_LIMIT = 120;
 const CELL_LIMIT = 60;
@@ -94,18 +93,8 @@ export function findProse(source) {
   return hits;
 }
 
-async function main() {
-  let payload;
-  try {
-    payload = JSON.parse(await readPayload());
-  } catch {
-    allow();
-  }
-  const input = payload?.tool_input ?? {};
-  if (!isTarget(input.file_path)) allow();
+export function proseReason(input) {
+  if (!isTarget(input.file_path)) return null;
   const hits = findProse(writtenText(input));
-  if (hits.length > 0) deny(message(hits.slice(0, 5)));
-  allow();
+  return hits.length > 0 ? message(hits.slice(0, 5)) : null;
 }
-
-if (!process.env.PROSE_GATE_LIB) await main();

@@ -1,6 +1,6 @@
-# Deuk Agent Flow for VS Code
+# Agent Flow for VS Code
 
-![Deuk Agent Flow](https://raw.githubusercontent.com/joygram/DeukAgentFlow/main/docs/assets/deukflow-product-en.png)
+![Agent Flow](https://raw.githubusercontent.com/joygram/DeukAgentFlow/main/docs/assets/deukflow-product-en.png)
 
 - Ticket, skill and handoff controls for human–AI collaboration.
 - Tickets = goals, scope, approval, execution evidence and follow-ups.
@@ -9,7 +9,7 @@
 
 ## Use
 
-- Install the extension and the `deuk-agent-flow` CLI; initialize the project with `deuk-agent-flow init`.
+- Install the extension and the `agent-flow` CLI; initialize the project with `agent-flow init`.
 - Select a workspace; inspect tickets and copy the active task handoff into your agent chat.
 - Use skill controls to inspect installation and platform exposure.
 - Review scope before execution; inspect actual verification evidence at completion.
@@ -23,5 +23,5 @@
 ## Learn more
 
 - [Product overview](https://github.com/joygram/DeukAgentFlow#readme) · [한국어](https://github.com/joygram/DeukAgentFlow/blob/main/README.ko.md).
-- [Website](https://deukpack.app/deuk-agent-flow/) · [Research](https://deukpack.app/deuk-agent-flow/research/).
+- [Website](https://deuklab.com/agent-flow/) · [Research](https://deuklab.com/agent-flow/research/).
 - Apache-2.0 · joygram.

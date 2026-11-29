@@ -1,0 +1,115 @@
+{
+  "workspace": "DeukAgentFlow",
+  "surfaces": {
+    "rules": {
+      "chars": 2067,
+      "lines": 49,
+      "approxTokens": 795,
+      "medianMs": 175,
+      "minMs": 173,
+      "maxMs": 183,
+      "sections": [
+        {
+          "title": "Next Action",
+          "chars": 677,
+          "lines": 12
+        },
+        {
+          "title": "Active Skill Actions",
+          "chars": 307,
+          "lines": 4
+        },
+        {
+          "title": "Active Skills",
+          "chars": 232,
+          "lines": 4
+        },
+        {
+          "title": "관련 설계 정본 (판단 전 아래 명령을 실행해 받아라)",
+          "chars": 204,
+          "lines": 8
+        },
+        {
+          "title": "General State Surface",
+          "chars": 196,
+          "lines": 6
+        },
+        {
+          "title": "🎭 현재 역할 (ACTIVE ROLE)",
+          "chars": 186,
+          "lines": 4
+        },
+        {
+          "title": "Role Context (이번 작업 동적 컨텍스트)",
+          "chars": 181,
+          "lines": 6
+        },
+        {
+          "title": "Project Rules",
+          "chars": 75,
+          "lines": 3
+        },
+        {
+          "title": "(preamble)",
+          "chars": 1,
+          "lines": 2
+        }
+      ]
+    },
+    "rules-ticket": {
+      "chars": 2065,
+      "lines": 47,
+      "approxTokens": 794,
+      "medianMs": 174,
+      "minMs": 172,
+      "maxMs": 179,
+      "sections": [
+        {
+          "title": "Next Action",
+          "chars": 677,
+          "lines": 12
+        },
+        {
+          "title": "Active Skill Actions",
+          "chars": 307,
+          "lines": 4
+        },
+        {
+          "title": "Active Skills",
+          "chars": 232,
+          "lines": 4
+        },
+        {
+          "title": "관련 설계 정본 (판단 전 아래 명령을 실행해 받아라)",
+          "chars": 204,
+          "lines": 8
+        },
+        {
+          "title": "🎭 현재 역할 (ACTIVE ROLE)",
+          "chars": 186,
+          "lines": 4
+        },
+        {
+          "title": "Role Context (이번 작업 동적 컨텍스트)",
+          "chars": 181,
+          "lines": 6
+        },
+        {
+          "title": "General State Surface",
+          "chars": 172,
+          "lines": 4
+        },
+        {
+          "title": "Project Rules",
+          "chars": 75,
+          "lines": 3
+        },
+        {
+          "title": "(preamble)",
+          "chars": 23,
+          "lines": 2
+        }
+      ]
+    }
+  }
+}

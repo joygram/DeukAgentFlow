@@ -5,7 +5,7 @@ No active ticket. Analyze the request first, then fill the ticket template and s
 3. Pipe the filled body into `--plan-body-file -` via a heredoc. Do NOT save the ticket body to a file — a scratchpad/temp path cannot be read by the CLI (a different process).
 
 ```bash
-deuk-agent-flow ticket create \
+agent-flow ticket create \
   --workspace {{WS_NAME}} \
   --group main \
   --plan-body-file - \

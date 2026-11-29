@@ -1,6 +1,6 @@
 # Deuk Agent Flow
 
-Please start every new session or task by executing the `deuk-agent-flow rules` command in the terminal.
+Please start every new session or task by executing the `agent-flow rules` command in the terminal.
 For Codex, this command is the current DeukAgentFlow state surface: the CLI-produced material that Claude would receive from per-turn hooks, including active skills, ticket state, and follow-up CLI triggers.
 Do not proceed with any file modifications until you have read that state surface and used any relevant exposed skills it names.
 

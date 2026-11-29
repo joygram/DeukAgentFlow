@@ -93,9 +93,41 @@ export function buildTicketEntry(abs, cwd, opts: { lite?: boolean } = {}) {
   };
 }
 
-export function collectTicketEntriesFromTopicFiles(cwd, opts: { activeOnly?: boolean } = {}) {
+// 보관함 파일은 경로만으로 항목을 만든다 (id, 그룹, 보관 연월, archived). 파일을 열지 않는다.
+// 제목, 생성 시각, project 같은 본문 유래 값이 필요한 호출만 archiveDetail 로 파일을 연다.
+function buildArchivedEntryFromPath(abs, cwd) {
+  const rel = toPosixPath(toRepoRelativePath(cwd, abs));
+  const filename = basename(abs);
+  const id = filename.replace(/\.md$/i, "");
+  const storage = parseTicketStorage(rel, true, abs);
+  return {
+    id,
+    title: id,
+    group: storage.group,
+    fileName: filename,
+    project: "global",
+    mainTicket: undefined,
+    submodule: rel.startsWith(DEUK_ROOT_DIR) ? "" : rel.split("/")[0],
+    createdAt: undefined,
+    updatedAt: undefined,
+    source: "ticket-sync",
+    phase: 4,
+    status: "archived",
+    archiveYearMonth: storage.archiveYearMonth,
+  };
+}
+
+// 보관함은 기본으로 훑지 않는다. 보관분을 명시로 요구한 호출만 들어간다:
+// includeArchive = 경로만(수 세기, id 찾기), archiveDetail = 파일까지 열기.
+export function collectTicketEntriesFromTopicFiles(cwd, opts: { activeOnly?: boolean; includeArchive?: boolean; archiveDetail?: boolean } = {}) {
   const ticketDir = detectConsumerTicketDir(cwd);
   if (!ticketDir) return [];
-  const files = collectTicketMarkdownFiles(ticketDir, [], { skipArchive: Boolean(opts.activeOnly) });
-  return files.map(abs => buildTicketEntry(abs, cwd, { lite: Boolean(opts.activeOnly) }));
+  const skipArchive = Boolean(opts.activeOnly) || !(opts.includeArchive || opts.archiveDetail);
+  const files = collectTicketMarkdownFiles(ticketDir, [], { skipArchive });
+  return files.map(abs => {
+    if (!opts.archiveDetail && toPosixPath(toRepoRelativePath(cwd, abs)).includes("/archive/")) {
+      return buildArchivedEntryFromPath(abs, cwd);
+    }
+    return buildTicketEntry(abs, cwd, { lite: Boolean(opts.activeOnly) });
+  });
 }
