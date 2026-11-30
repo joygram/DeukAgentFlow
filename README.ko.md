@@ -17,7 +17,7 @@
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deuklab.com/ko/agent-flow/">웹</a>
 <!-- DEUKI-HEADER:END -->
 
-[![AI 에이전트가 스킬로 작업하고 같은 티켓에 검증 근거를 기록](https://raw.githubusercontent.com/joygram/deuklab/74606cdc32ef160da72fc7fed9e36babc1ff1320/docs/assets/agent-flow-readme-ko.png)](https://deuklab.com/agent-flow/)
+[![AI 에이전트가 스킬로 작업하고 같은 티켓에 검증 근거를 기록](https://raw.githubusercontent.com/joygram/deuklab/63da22786e9c169040f599db7823a2418db3a72a/docs/assets/deuki-agent-flow.png)](https://deuklab.com/agent-flow/)
 
 
 - **진입장벽은 설치뿐** = 규칙·절차를 기억할 필요 없음; 설치된 에이전트가 티켓·검증·인계를 알아서 진행.
