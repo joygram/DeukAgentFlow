@@ -573,7 +573,7 @@ test("global instruction sync ignores process.env.HOME and uses the resolved/exp
     runGlobalAgentInstructionSync(false, repoRoot, homeDir, ["codex"]);
 
     const synced = readFileSync(codexPath, "utf8");
-    assert.match(synced, /deuk-agent-flow rules/);
+    assert.match(synced, /`agent-flow rules`/);
     // #797: "OVERRIDE" 문구는 global-pointer가 agent별 템플릿으로 개편되며(9f2fdf3)
     // 사라진 레거시 — 현재 어떤 템플릿/산출에도 존재하지 않는다. 옛 문구 매칭 제거.
     assert.match(synced, /--- DEUK_AGENT_FLOW_BEGIN : [a-f0-9]{64}/);

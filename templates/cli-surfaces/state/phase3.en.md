@@ -1,7 +1,6 @@
-Run the smallest useful verification and record command/result in the ticket.
+This is the QA phase. Let the CLI run the approved Verify commands and report its result table as is.
 
-🚫 No-concealment gate (PASS is a fact, not a narration):
-1. Do not hand-write PASS/done. Paste the actual command you ran and its raw stdout verbatim.
-2. skip/blank/unimplemented/commented-out is a red flag. No silent pass — report "skipped" "TODO" "unimplemented" as verification failure.
-3. Do not report a pass that came from an external library or alternate path as if your own implementation was verified. State what actually ran.
-4. If uncertain, write "unverified". Do not dress up a guess as PASS.
+- Run verification with `agent-flow ticket verify --id <id>`. Never hand-write the result.
+- On failure, go back to phase2 and fix it (`ticket move --phase 2`). No reason text is needed.
+- If you did not verify, close with `--unverified "<reason>"`. The unverified mark and reason are reported.
+- Items a command cannot measure are user-confirm items. The user confirms, then `--approval approved`.

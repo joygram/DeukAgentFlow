@@ -81,9 +81,10 @@ export const TICKET_WORKFLOW = {
       status: "open",
       transitions: ["phase3", "end"],
       actions: ["status", "use", "edit", "move", "discard", "close", "reportAttach"],
+      // 구현이 끝나면 근거 없이 QA(phase3)로 들어간다. 검증은 phase3 안에서 한다.
       requiredEvidence: {
-        phase3: ["executionEvidence"],
-        end: ["completionEvidence"]
+        phase3: [],
+        end: ["qaResult"]
       }
     },
     phase3: {
@@ -93,11 +94,12 @@ export const TICKET_WORKFLOW = {
       phase: 3,
       status: "open",
       transitions: ["phase4", "phase2", "end"],
-      actions: ["status", "use", "move", "close", "reportAttach"],
+      actions: ["status", "use", "edit", "move", "verify", "close", "reportAttach"],
+      // QA 실패 → phase2 로 돌아가 고친다(조건 없음). 종료 조건은 QA 결과 하나다.
       requiredEvidence: {
-        phase4: ["verificationEvidence"],
-        phase2: ["debuggingDecision"],
-        end: ["completionEvidence"]
+        phase4: ["qaResult"],
+        phase2: [],
+        end: ["qaResult"]
       }
     },
     phase4: {
@@ -109,7 +111,7 @@ export const TICKET_WORKFLOW = {
       transitions: ["end", "phase1"],
       actions: ["status", "use", "move", "archive", "reportAttach"],
       requiredEvidence: {
-        end: ["completionEvidence"],
+        end: [],
         phase1: ["reopenDecision"]
       }
     },
@@ -127,21 +129,9 @@ export const TICKET_WORKFLOW_EVIDENCE = {
     label: "user_approval",
     missingReason: "user_approval_missing"
   },
-  executionEvidence: {
-    label: "execution_evidence",
-    missingReason: "execution_evidence_missing"
-  },
-  verificationEvidence: {
-    label: "verification_evidence",
-    missingReason: "verification_evidence_missing"
-  },
-  debuggingDecision: {
-    label: "debugging_decision",
-    missingReason: "debugging_decision_missing"
-  },
-  completionEvidence: {
-    label: "completion_evidence",
-    missingReason: "completion_evidence_missing"
+  qaResult: {
+    label: "qa_result",
+    missingReason: "qa_result_missing"
   },
   reopenDecision: {
     label: "reopen_decision",

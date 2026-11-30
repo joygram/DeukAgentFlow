@@ -82,6 +82,10 @@ export function parseTicketArgs(argv) {
     else if (a === "--next") out.next = true;
     else if (a === "--handoff") out.handoff = true;
     else if (a === "--reason") out.reason = argv[++i];
+    else if (a === "--unverified") out.unverified = argv[++i];
+    else if (a === "--undone") out.undone = argv[++i];
+    else if (a === "--verify") out.verify = argv[++i];
+    else if (a === "--closed") out.closed = true;
     else if (a === "--session-mode") out.sessionMode = argv[++i];
     else if (a === "--source") out.source = argv[++i];
     else if (a === "--confirm-discard") out.confirmDiscard = true;
@@ -121,7 +125,18 @@ export function parseTicketArgs(argv) {
   return out;
 }
 
+const VERIFY_HINT = "`agent-flow ticket verify` (the CLI runs the approved Verify commands; narrative evidence flags are gone)";
+
 const UNKNOWN_FLAG_HINTS: Record<string, string> = {
+  "--reproduction": VERIFY_HINT,
+  "--verification-command": VERIFY_HINT,
+  "--result": VERIFY_HINT,
+  "--docs-reflected": VERIFY_HINT,
+  "--remaining-risk": VERIFY_HINT,
+  "--execution-result": VERIFY_HINT,
+  "--verification": VERIFY_HINT,
+  "--residual-risk": VERIFY_HINT,
+  "--follow-up": VERIFY_HINT,
   "--description": "--plan-body or --summary",
   "--desc": "--plan-body or --summary",
   "--body": "--plan-body",

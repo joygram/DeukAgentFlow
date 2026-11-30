@@ -1,30 +1,7 @@
 import { parseHeadingAtDepth } from "./markdown-headings.js";
 import { ANALYSIS_DESIGN_SECTION_REQUIREMENTS, REQUIRED_PHASE1_SECTIONS, extractMarkdownSection, hasSubstantiveFollowUpDecision, hasSubstantiveSectionContent, parseMarkdownH2Sections } from "./cli-ticket-evidence.js";
-export const EVIDENCE_SECTION_SLOTS = {
-    executionEvidence: [
-        { optsKey: "reproduction", heading: "Reproduction" },
-        { optsKey: "verificationCommand", heading: "Verification Command" },
-        { optsKey: "result", heading: "Result" },
-        { optsKey: "docsReflected", heading: "Docs Reflected" },
-        { optsKey: "remainingRisk", heading: "Remaining Risk" }
-    ],
-    analysisEvidence: [
-        { optsKey: "analysis", heading: "Analysis" },
-        { optsKey: "direction", heading: "Direction" }
-    ],
-    verificationEvidence: [
-        { optsKey: "executionResult", heading: "Execution Result" },
-        { optsKey: "verification", heading: "Verification" },
-        { optsKey: "residualRisk", heading: "Residual Risk" },
-        { optsKey: "followUp", heading: "Follow-up Decision" }
-    ],
-    completionEvidence: [
-        { optsKey: "executionResult", heading: "Execution Result" },
-        { optsKey: "verification", heading: "Verification" },
-        { optsKey: "residualRisk", heading: "Residual Risk" },
-        { optsKey: "followUp", heading: "Follow-up Decision" }
-    ]
-};
+// 서술형 근거 칸은 두지 않는다. 검증 근거는 CLI 가 실행해 기록한 QA 결과(cli-ticket-qa.ts)뿐이다.
+export const EVIDENCE_SECTION_SLOTS = {};
 export const TICKET_TYPES = {
     investigation: { requiresExecutionEvidence: false },
     bugfix: { requiresExecutionEvidence: true },
@@ -44,7 +21,6 @@ export function buildRequiredFlagsGuideText() {
     return `- \`--type\` (required): the ticket's kind — one of \`${values}\`. Selects which completion-evidence slots the ticket must fill.`;
 }
 export const DECISION_EVIDENCE_FLAGS = {
-    debuggingDecision: { flag: "--reason", label: "debugging decision" },
     reopenDecision: { flag: "--reason", label: "reopen decision" }
 };
 function flagForOptsKey(optsKey) {
@@ -111,18 +87,11 @@ export function buildEvidenceSectionsForTransition(opts = {}, targetState = "", 
     return sections;
 }
 const EVIDENCE_KEYS_BY_TARGET_STATE = {
-    phase3: ["executionEvidence"],
-    phase4: ["verificationEvidence"],
-    end: ["completionEvidence"],
-    phase2: ["debuggingDecision"],
+    phase4: ["qaResult"],
+    end: ["qaResult"],
     phase1: ["reopenDecision"]
 };
 export function evidenceKeysForTargetState(targetState = "", meta = {}) {
-    if (targetState === "phase3") {
-        const ticketType = resolveTicketType(meta);
-        const requiresExecution = ticketType === null ? true : TICKET_TYPES[ticketType].requiresExecutionEvidence;
-        return requiresExecution ? ["executionEvidence"] : ["analysisEvidence"];
-    }
     return EVIDENCE_KEYS_BY_TARGET_STATE[targetState] || [];
 }
 export function mergeH2SectionsIntoBody(content, sections = []) {

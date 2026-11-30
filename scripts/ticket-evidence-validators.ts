@@ -1,22 +1,20 @@
 
-import { getCloseSlotReasons,getCloseWorkflowReasons,resolveTicketType,TICKET_TYPES } from "./cli-ticket-evidence-slots.js";
 import {
 getPhase1PlanBodyReasons,
-getVerificationCodeDesignMismatchReasons,
-hasPhase2ExecutionEvidence,
 isSubstantiveDecisionText,
-meetsDocsReflectedGate,
 normalizePhase1PlanBodyHeadings
 } from "./cli-ticket-evidence.js";
+import { closureBasis } from "./cli-ticket-qa.js";
 
 export interface TicketEvidenceInput {
-  content?: string;      // 플래그가 병합된 티켓 본문 — 완주 판정의 정본 소스.
+  content?: string;      // 티켓 본문 — phase1 계획 판정의 소스.
   cwd?: string;
   meta?: Record<string, any>;
   targetState?: string;
-  reason?: string;       // --reason — debugging/reopen 결정 슬롯의 정본 입력.
+  reason?: string;       // --reason — reopen 결정 슬롯의 정본 입력.
   workflowMode?: string; // --workflow
   approval?: string;     // --approval
+  unverified?: string;   // --unverified — 검증하지 않은 사유.
   [key: string]: any;
 }
 
@@ -25,35 +23,9 @@ function phase1PlanComplete(evidence: TicketEvidenceInput) {
   return getPhase1PlanBodyReasons(body, { workspaceRoot: evidence.workspaceRoot }).length === 0;
 }
 
-function executionEvidenceComplete(evidence: TicketEvidenceInput) {
-  const content = String(evidence.content || "");
-  if (evidence.targetState === "phase3") {
-    const ticketType = resolveTicketType(evidence.meta || {});
-    const requiresExecution = ticketType === null
-      ? true
-      : TICKET_TYPES[ticketType].requiresExecutionEvidence;
-    if (requiresExecution) {
-      return hasPhase2ExecutionEvidence(content) && meetsDocsReflectedGate(content, evidence.cwd);
-    }
-    return getCloseWorkflowReasons(evidence.meta || {}, content).length === 0;
-  }
-  return getCloseWorkflowReasons(evidence.meta || {}, content).length === 0;
-}
-
-function verificationEvidenceComplete(evidence: TicketEvidenceInput) {
-  const content = String(evidence.content || "");
-  return getCloseSlotReasons(content, "verificationEvidence").length === 0
-    && getVerificationCodeDesignMismatchReasons(content, evidence.workspaceRoot || evidence.cwd).length === 0;
-}
-
-function completionEvidenceComplete(evidence: TicketEvidenceInput) {
-  const content = String(evidence.content || "");
-  return getCloseSlotReasons(content, "completionEvidence").length === 0;
-}
-
-function debuggingDecisionComplete(evidence: TicketEvidenceInput) {
-  if (evidence.targetState !== "phase2") return true;
-  return isSubstantiveDecisionText(evidence.reason);
+// 종료 조건 = CLI 가 실행한 QA 통과, 미검증 사유, 사용자 확인 승인 중 하나. 서술형 근거는 받지 않는다.
+function qaResultComplete(evidence: TicketEvidenceInput) {
+  return closureBasis(evidence.meta || {}, String(evidence.content || ""), evidence.cwd, evidence) !== null;
 }
 
 function reopenDecisionComplete(evidence: TicketEvidenceInput) {
@@ -63,10 +35,7 @@ function reopenDecisionComplete(evidence: TicketEvidenceInput) {
 
 export const TICKET_EVIDENCE_VALIDATORS: Record<string, (evidence: TicketEvidenceInput) => boolean> = {
   phase1Plan: phase1PlanComplete,
-  executionEvidence: executionEvidenceComplete,
-  verificationEvidence: verificationEvidenceComplete,
-  debuggingDecision: debuggingDecisionComplete,
-  completionEvidence: completionEvidenceComplete,
+  qaResult: qaResultComplete,
   reopenDecision: reopenDecisionComplete
 };
 

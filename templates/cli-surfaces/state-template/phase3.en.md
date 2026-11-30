@@ -1,16 +1,6 @@
 # Ticket Workflow Template: phase3
 
-## Verification Slots
-- Reproduction:
-- Verification Command:
-- Result:
-- Remaining Risk:
+## QA
 
-## Transition Condition
-- If verification is unavailable, record why and do not close.
-
-## No Concealment
-- Result must be the raw stdout of Verification Command, not a hand-written "PASS".
-- skip/blank/unimplemented = verification failure (red flag); no silent pass.
-- Do not disguise an external-library/alternate-path pass as your own verification.
-- Mark uncertainty as "unverified"; do not dress up a guess as PASS.
+- Verification evidence is only what the CLI ran. Narration is not evidence.
+- A ticket that did not pass cannot close as passed. Fix it, or close as unverified with a reason.

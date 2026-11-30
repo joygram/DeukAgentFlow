@@ -2,106 +2,116 @@
   "workspace": "DeukAgentFlow",
   "surfaces": {
     "rules": {
-      "chars": 2067,
-      "lines": 49,
-      "approxTokens": 795,
-      "medianMs": 175,
-      "minMs": 173,
-      "maxMs": 183,
+      "chars": 4045,
+      "lines": 99,
+      "approxTokens": 1556,
+      "medianMs": 125,
+      "minMs": 119,
+      "maxMs": 153,
       "sections": [
         {
           "title": "Next Action",
-          "chars": 677,
-          "lines": 12
-        },
-        {
-          "title": "Active Skill Actions",
-          "chars": 307,
-          "lines": 4
+          "chars": 855,
+          "lines": 17
         },
         {
           "title": "Active Skills",
-          "chars": 232,
-          "lines": 4
+          "chars": 758,
+          "lines": 13
         },
         {
-          "title": "관련 설계 정본 (판단 전 아래 명령을 실행해 받아라)",
-          "chars": 204,
-          "lines": 8
+          "title": "Entry Rule",
+          "chars": 535,
+          "lines": 14
         },
         {
-          "title": "General State Surface",
-          "chars": 196,
-          "lines": 6
+          "title": "문서는 메모체로 쓴다",
+          "chars": 458,
+          "lines": 18
+        },
+        {
+          "title": "발화 언어 (Language Gate)",
+          "chars": 397,
+          "lines": 9
         },
         {
           "title": "🎭 현재 역할 (ACTIVE ROLE)",
-          "chars": 186,
-          "lines": 4
-        },
-        {
-          "title": "Role Context (이번 작업 동적 컨텍스트)",
-          "chars": 181,
+          "chars": 270,
           "lines": 6
         },
         {
           "title": "Project Rules",
-          "chars": 75,
+          "chars": 225,
+          "lines": 3
+        },
+        {
+          "title": "관련 설계 정본 (판단 전 Read 툴로 읽어라)",
+          "chars": 194,
+          "lines": 6
+        },
+        {
+          "title": "Role Context (이번 작업 동적 컨텍스트)",
+          "chars": 170,
+          "lines": 6
+        },
+        {
+          "title": "되묻기 차단 (Escalation Gate)",
+          "chars": 96,
           "lines": 3
         },
         {
           "title": "(preamble)",
-          "chars": 1,
-          "lines": 2
+          "chars": 77,
+          "lines": 4
         }
       ]
     },
     "rules-ticket": {
-      "chars": 2065,
-      "lines": 47,
-      "approxTokens": 794,
-      "medianMs": 174,
-      "minMs": 172,
-      "maxMs": 179,
+      "chars": 2996,
+      "lines": 65,
+      "approxTokens": 1152,
+      "medianMs": 143,
+      "minMs": 132,
+      "maxMs": 170,
       "sections": [
         {
           "title": "Next Action",
-          "chars": 677,
-          "lines": 12
-        },
-        {
-          "title": "Active Skill Actions",
-          "chars": 307,
-          "lines": 4
+          "chars": 855,
+          "lines": 17
         },
         {
           "title": "Active Skills",
-          "chars": 232,
-          "lines": 4
+          "chars": 758,
+          "lines": 13
         },
         {
-          "title": "관련 설계 정본 (판단 전 아래 명령을 실행해 받아라)",
-          "chars": 204,
-          "lines": 8
+          "title": "발화 언어 (Language Gate)",
+          "chars": 421,
+          "lines": 9
         },
         {
           "title": "🎭 현재 역할 (ACTIVE ROLE)",
-          "chars": 186,
-          "lines": 4
-        },
-        {
-          "title": "Role Context (이번 작업 동적 컨텍스트)",
-          "chars": 181,
+          "chars": 270,
           "lines": 6
         },
         {
-          "title": "General State Surface",
-          "chars": 172,
-          "lines": 4
+          "title": "Project Rules",
+          "chars": 225,
+          "lines": 3
         },
         {
-          "title": "Project Rules",
-          "chars": 75,
+          "title": "관련 설계 정본 (판단 전 Read 툴로 읽어라)",
+          "chars": 194,
+          "lines": 6
+        },
+        {
+          "title": "Role Context (이번 작업 동적 컨텍스트)",
+          "chars": 170,
+          "lines": 6
+        },
+        {
+          "title": "되묻기 차단 (Escalation Gate)",
+          "chars": 72,
           "lines": 3
         },
         {

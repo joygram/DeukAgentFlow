@@ -18,6 +18,10 @@
 
 {{Reference at least one project rule id such as [DR-01] — the id pointer ONLY, never paste the rule's full text (the rule lives once in PROJECT_RULE.md, SSOT) — plus numbered execution steps.}}
 
+## Verify
+
+{{One verification command per line, starting with `$ ` (e.g. $ npm run check). Unmeasurable: `- user confirm: what`.}}
+
 ## Analysis
 
 {{Root cause. file:line observed evidence. Hypotheses.}}

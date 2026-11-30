@@ -7,7 +7,7 @@ import { runContextCommand } from "./cli-context-commands.js";
 import { removeClaudeNormalizeEolHook,removeClaudePostToolUseHook,removeClaudePreToolUseHook,removeClaudeStopHook,removeClaudeToolGuardHook,removeClaudeUserPromptSubmitHook } from "./cli-init-claude.js";
 import { formatInitCompletionMessage,runWorkspaceMaintenance } from "./cli-init-commands.js";
 import { syncProjectRuleIdLines } from "./cli-init-instructions.js";
-import { buildTicketCreateGuide,buildTicketRulesGuide,runTicketArchive,runTicketClose,runTicketConnect,runTicketCreate,runTicketDiscard,runTicketDoctor,runTicketEdit,runTicketEvidenceCheck,runTicketEvidenceReport,runTicketGuard,runTicketHandoff,runTicketHotfix,runTicketList,runTicketMeta,runTicketMigrateHome,runTicketMove,runTicketNext,runTicketRebuild,runTicketRules,runTicketSanitize,runTicketShow,runTicketStatus,runTicketUse } from "./cli-ticket-commands.js";
+import { buildTicketCreateGuide,buildTicketRulesGuide,runTicketArchive,runTicketClose,runTicketConnect,runTicketCreate,runTicketDiscard,runTicketDoctor,runTicketEdit,runTicketEvidenceCheck,runTicketEvidenceReport,runTicketGuard,runTicketHandoff,runTicketHotfix,runTicketList,runTicketMeta,runTicketMigrateHome,runTicketMove,runTicketNext,runTicketRebuild,runTicketRules,runTicketSanitize,runTicketShow,runTicketStatus,runTicketUse,runTicketVerify } from "./cli-ticket-commands.js";
 import { isHomeStoreRoot,pruneGhostWorkspaces,readWorkspaceMeta,resolveHomeTicketDirForWorkspace } from "./cli-ticket-home.js";
 import { readTicketIndexJson } from "./cli-ticket-index.js";
 import { performUpgradeMigration } from "./cli-ticket-migration.js";
@@ -303,6 +303,7 @@ async function main() {
     else if (action === "sanitize") await runTicketSanitize(opts);
     else if (action === "doctor") await runTicketDoctor(opts);
     else if (action === "move" || action === "step") await runTicketMove(opts);
+    else if (action === "verify" || action === "qa") await runTicketVerify(opts);
     else if (action === "hotfix") await runTicketHotfix(opts);
     else if (action === "status") await runTicketStatus(opts);
     else if (action === "show" || action === "view" || action === "cat" || action === "get") await runTicketShow(opts);

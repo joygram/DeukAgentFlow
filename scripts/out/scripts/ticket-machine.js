@@ -1,11 +1,9 @@
 import { loadXstate } from "./lazy-deps.js";
-import { diagnoseExecutionEvidence, diagnoseVerificationEvidence } from "./cli-ticket-evidence.js";
+import { diagnoseQaResult } from "./cli-ticket-qa.js";
 import { isTicketEvidenceKeySatisfied } from "./ticket-evidence-validators.js";
 import { TICKET_WORKFLOW, TICKET_WORKFLOW_EVIDENCE, roleLabelForPhase, skillsForStateName } from "./ticket-workflow.js";
 const EVIDENCE_DIAGNOSERS = {
-    executionEvidence: diagnoseExecutionEvidence,
-    verificationEvidence: diagnoseVerificationEvidence,
-    completionEvidence: diagnoseVerificationEvidence
+    qaResult: evidence => diagnoseQaResult(evidence.meta || {}, String(evidence.content || ""), evidence.cwd)
 };
 export function eventForTarget(targetStateName) {
     return `GO_${targetStateName}`;
@@ -82,10 +80,9 @@ export function machineTransition(fromStateName, targetStateName, evidence = {})
     const missingEvidence = evidenceKeys
         .filter(key => !isTicketEvidenceKeySatisfied(key, evidenceForMissingCheck))
         .flatMap(key => {
-        const ev = evidence;
         const diagnose = EVIDENCE_DIAGNOSERS[key];
         if (diagnose) {
-            const detail = diagnose(String(ev.content || ""), ev.workspaceRoot || ev.cwd);
+            const detail = diagnose(evidence);
             if (detail.length > 0)
                 return detail;
         }

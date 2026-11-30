@@ -39,10 +39,7 @@ const GATE_TEXT = {
 const SLOT_LABELS = {
     phase1Plan: { ko: "Phase 1 티켓 본문이 완성되었다", en: "Phase 1 ticket body is complete" },
     userApproval: { ko: "사용자가 검토된 티켓과 Phase 2 전이를 승인했다", en: "User approved the reviewed ticket and Phase 2 transition" },
-    executionEvidence: { ko: "실행 근거가 있다", en: "Execution evidence is present" },
-    verificationEvidence: { ko: "검증 근거가 있다", en: "Verification evidence is present" },
-    debuggingDecision: { ko: "디버깅 결정이 있다", en: "Debugging decision is present" },
-    completionEvidence: { ko: "완료 근거가 있다", en: "Completion evidence is present" },
+    qaResult: { ko: "QA 결과가 있다 (CLI 실행 통과, 미검증 사유, 사용자 확인 중 하나)", en: "QA result is present (CLI-run pass, unverified reason, or user confirmation)" },
     reopenDecision: { ko: "재개 결정이 있다", en: "Reopen decision is present" },
 };
 function gateText(key, lang = "ko") {

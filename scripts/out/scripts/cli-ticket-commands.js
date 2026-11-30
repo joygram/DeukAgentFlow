@@ -8,8 +8,9 @@ import { projectRulePath as resolveProjectRulePath } from "./cli-rule-registry.j
 import { buildRolePersonaSurfaceForRole, getActiveRoleSkillIds, getActiveSkillsSurface } from "./cli-skill-commands.js";
 import { buildTransitionValidationDocMeta, clearDocMetaFrontmatterSummary, mergeDocMetaUpdate, splitTicketDocMetaSection } from "./cli-ticket-docmeta.js";
 import { readTicketDocument, renderTicketDocument, resolveTicketEntryOrComputedPath, writeTicketDocument, writeTicketMarkdownFile } from "./cli-ticket-document.js";
-import { buildEvidenceSectionsForTransition, buildRequiredFlagsGuideText, evidenceFlagForSlotHeading, extractMarkdownSection, followUpDecisionMeansNoFollowUp, getAnalysisDesignIncompleteReasons, getCloseWorkflowReasons, getEvidenceFlagSpecsForTargetState, getPhase1PlanBodyReasons, hasPhase2ExecutionEvidence, hasPlaceholderTokens, meetsDocsReflectedGate, mergeH2SectionsIntoBody, normalizePhase1PlanBodyHeadings, resolveTicketType, TICKET_TYPES } from "./cli-ticket-evidence.js";
+import { buildEvidenceSectionsForTransition, buildRequiredFlagsGuideText, evidenceFlagForSlotHeading, extractMarkdownSection, followUpDecisionMeansNoFollowUp, getAnalysisDesignIncompleteReasons, getCloseWorkflowReasons, getEvidenceFlagSpecsForTargetState, getPhase1PlanBodyReasons, hasPlaceholderTokens, mergeH2SectionsIntoBody, normalizePhase1PlanBodyHeadings, resolveTicketType, TICKET_TYPES } from "./cli-ticket-evidence.js";
 import { isHomeStoreRoot as isHomeStoreRootDir, resolveHomeTicketDirForWorkspace } from "./cli-ticket-home.js";
+import { appendClosedRecord, closureBasis, closureLabel, headCommit, parseVerifyCommands, QA_RESULT_HEADING, readClosedRecords, renderQaResultSection, renderQaResultTable, runVerifyCommands, verifyHash, verifySectionText } from "./cli-ticket-qa.js";
 import { generateTicketId, readTicketIndexJson, syncToPipeline, writeTicketIndexJson } from "./cli-ticket-index.js";
 import { appendTicketEntry, rebuildTicketIndexFromTopicFilesIfNeeded, updateTicketEntryStatus } from "./cli-ticket-parser.js";
 import { collectTicketMarkdownFiles } from "./cli-ticket-scan.js";
@@ -715,6 +716,12 @@ function ticketSurfaceText(key, lang = "ko") {
     return lang === "en" ? entry.en : entry.ko;
 }
 function transitionDemandSection(fromState, toState, lang) {
+    // QA 단계에서 요구할 것은 다음 phase 로의 이동이 아니라 검증 실행이다
+    if (fromState === "phase3") {
+        return lang === "en"
+            ? "\n\n🚦 **The job here is QA.** Run `agent-flow ticket verify` now and report its result table. Pass → phase4. Fail → back to phase2 and fix. To close without verifying, give the unverified reason."
+            : "\n\n🚦 **지금 할 일은 QA 다.** `agent-flow ticket verify` 를 실행해 결과표를 받고 그대로 보고하라. 통과면 phase4, 실패면 phase2 로 돌아가 고친다. 검증하지 않고 닫으려면 미검증 사유를 적는다.";
+    }
     const skills = skillsForStateName(toState);
     const skillPart = skills.length > 0
         ? (lang === "en"
@@ -755,10 +762,14 @@ function buildPhaseAdvanceHint(activeId, phase, status, lang = "en", opts = {}, 
             label = ticketSurfaceText("forward", lang);
         else {
             const targetPhase = TICKET_WORKFLOW.states?.[target]?.phase;
-            isRollback = targetPhase < phaseNum;
-            label = isRollback
-                ? ticketSurfaceText(targetPhase <= 1 ? "reopen" : "rollback", lang)
-                : ticketSurfaceText("forward", lang);
+            // QA(phase3)에서 구현(phase2)으로 돌아가는 길은 최후 수단이 아니라 정상 흐름이다
+            const qaReturn = phaseNum === 3 && targetPhase === 2;
+            isRollback = targetPhase < phaseNum && !qaReturn;
+            label = qaReturn
+                ? (lang === "en" ? "QA failed: fix" : "QA 실패: 고치러 감")
+                : isRollback
+                    ? ticketSurfaceText(targetPhase <= 1 ? "reopen" : "rollback", lang)
+                    : ticketSurfaceText("forward", lang);
         }
         const targetPhaseNum = TICKET_WORKFLOW.states?.[target]?.phase;
         const targetStateName = target === "end" ? "end" : `phase${targetPhaseNum}`;
@@ -776,8 +787,11 @@ function buildPhaseAdvanceHint(activeId, phase, status, lang = "en", opts = {}, 
         else
             forwardLines.push(line);
     });
+    if ((state?.actions || []).includes("verify")) {
+        forwardLines.unshift(`  → verify (${lang === "en" ? "run QA" : "QA 실행"}):  agent-flow ticket verify --id ${activeId} --non-interactive`);
+    }
     if ((state?.actions || []).includes("discard")) {
-        lastResortLines.push(`  → discard (${ticketSurfaceText("discard", lang)}): agent-flow ticket discard --id ${activeId} --workspace <ws> --source agent --non-interactive`);
+        lastResortLines.push(`  → discard (${ticketSurfaceText("discard", lang)}, ${lang === "en" ? "user approval only" : "사용자 승인 필요"}): agent-flow ticket discard --id ${activeId} --workspace <ws> --approval approved --non-interactive`);
     }
     const routeLines = [...forwardLines];
     if (lastResortLines.length > 0) {
@@ -1587,7 +1601,8 @@ function buildRawTicketEvidence(cwd, meta = {}, content = "", opts = {}, targetS
         targetState,
         reason: opts.reason,
         workflowMode: opts.workflowMode,
-        approval: opts.approval
+        approval: opts.approval,
+        unverified: opts.unverified
     };
 }
 function collectTicketTransitionValidationDocMeta(cwd, absPath, meta = {}, content = "", opts = {}, targetState = "") {
@@ -1597,19 +1612,9 @@ function collectTicketTransitionValidationDocMeta(cwd, absPath, meta = {}, conte
     const closeReasons = getCloseWorkflowReasons(meta, content);
     const evidenceForValidation = buildRawTicketEvidence(cwd, meta, content, opts, targetState);
     const slotValues = Object.fromEntries(Object.keys(TICKET_EVIDENCE_VALIDATORS).map(key => [key, isTicketEvidenceKeySatisfied(key, evidenceForValidation)]));
-    const executionEvidenceErrors = targetState === "phase3" && !slotValues.executionEvidence
-        ? [
-            ...(hasPhase2ExecutionEvidence(content) ? [] : ["phase2_execution_slots_empty"]),
-            ...(meetsDocsReflectedGate(content, cwd) ? [] : ["docs_reflected_missing"])
-        ]
-        : closeReasons;
-    const verificationEvidenceErrors = closeReasons;
     const slotSourceMap = {
         phase1Plan: { source: toRepoRelativePath(cwd, absPath), errors: phase1Reasons },
-        executionEvidence: { source: "ticket workflow sections (phase2 execution slots or Analysis)", errors: executionEvidenceErrors },
-        verificationEvidence: { source: "ticket workflow sections + code↔design comparison", errors: verificationEvidenceErrors },
-        debuggingDecision: { source: "--reason | debugging decision" },
-        completionEvidence: { source: "ticket workflow sections", errors: closeReasons },
+        qaResult: { source: "ticket verify (CLI-run Verify commands) | --unverified reason | user approval", errors: slotValues.qaResult ? [] : ["qa_result_missing"] },
         reopenDecision: { source: "--reason | reopen decision" }
     };
     const currentState = `phase${normalizeTicketPhaseNumber(meta.phase || 1)}`;
@@ -2227,6 +2232,17 @@ export async function runTicketCreate(opts) {
         console.log(buildTicketCreateGuide(opts));
         return;
     }
+    // 구현 중이거나 QA 를 기다리는 티켓을 둔 채 새 티켓으로 넘어가지 않는다. 먼저 QA 를 거쳐 닫는다.
+    const pendingTickets = (loadTicketIndex(opts).entries || [])
+        .filter(e => isLiveTicketEntry(e) && [2, 3].includes(Number(e.phase || 1)));
+    if (pendingTickets.length > 0) {
+        throw new Error([
+            "[CREATE BLOCKED] 끝내지 않은 티켓이 있다. 새 티켓을 만들기 전에 먼저 닫는다:",
+            ...pendingTickets.map(e => `  - ${e.id} (phase${e.phase})`),
+            "닫는 길: phase3 에서 `agent-flow ticket verify --id <id>` 로 검증한 뒤 `ticket move --id <id> --phase 4`.",
+            "검증하지 않고 닫는다면 `ticket move --id <id> --phase 4 --unverified \"<사유>\"` — 미검증과 사유가 그대로 보고된다."
+        ].join("\n"));
+    }
     const inferred = opts.ref ? inferRefTitleAndTopic(opts) : null;
     const group = toSlug(opts.group || "main");
     await ensurePhase0Validation(opts);
@@ -2417,11 +2433,78 @@ export async function runTicketCreate(opts) {
         }
     }
 }
+// QA 실행: CLI 가 승인된 Verify 명령을 직접 돌리고 결과를 기록한다. 에이전트는 결과를 적지 않는다.
+export async function runTicketVerify(opts) {
+    applyTicketRootContext(opts);
+    applyTicketContext(opts);
+    if (!opts.ticketId && !opts.latest)
+        opts.latest = true;
+    const index = loadTicketIndex(opts);
+    const entry = pickTicketEntry(opts, index);
+    if (!entry)
+        throw new Error(localizedTicket("moveNoMatch"));
+    const doc = readTicketDocument(opts.workspaceRoot, entry, { action: "ticket verify", requireExists: true });
+    assertTicketWorkflowAction(doc.meta, { fallbackStatus: entry.status || "open", action: "verify" });
+    const approvedHash = String(doc.meta.verifyHash || "");
+    if (!approvedHash) {
+        throw new Error([
+            `ticket verify: ${entry.id} 에는 승인된 Verify 절이 없다.`,
+            `  사용자 승인을 받아 붙인다 → agent-flow ticket edit --id ${entry.id} --verify "$ <검증 명령>" --approval approved`,
+            `  검증하지 않고 닫는다 → agent-flow ticket move --id ${entry.id} --phase 4 --unverified "<사유>"`
+        ].join("\n"));
+    }
+    if (approvedHash !== verifyHash(doc.content)) {
+        throw new Error(`ticket verify: ${entry.id} 의 Verify 절이 승인된 것과 다르다. 사용자 승인을 다시 받는다 (ticket edit --verify ... --approval approved).`);
+    }
+    const commands = parseVerifyCommands(doc.content);
+    if (commands.length === 0) {
+        console.log(`ticket verify: ${entry.id} 의 Verify 절에 실행 명령이 없다 (\`$ \` 로 시작하는 줄).`);
+        console.log("사용자 확인 항목만 있으면 사용자가 확인한 뒤 `ticket move --phase 4 --approval approved` 로 닫는다.");
+        return;
+    }
+    const results = runVerifyCommands(opts.workspaceRoot, commands);
+    const commit = headCommit(opts.workspaceRoot);
+    const at = new Date().toISOString();
+    const passed = results.every(result => result.ok);
+    doc.meta.qaStatus = passed ? "pass" : "fail";
+    doc.meta.qaAt = at;
+    doc.meta.qaCommit = commit;
+    doc.meta.qaVerifyHash = approvedHash;
+    writeTicketDocument(doc.absPath, {
+        meta: sanitizeFrontMatterMeta(doc.meta),
+        content: mergeH2SectionsIntoBody(doc.content, [{ heading: QA_RESULT_HEADING, body: renderQaResultSection(results, commit, at) }]),
+        docmeta: doc.docmeta
+    });
+    console.log(`QA 결과 — ${entry.id} (커밋 ${commit.slice(0, 8)}): ${passed ? "전부 통과" : "실패 있음"}`);
+    console.log(renderQaResultTable(results));
+    for (const result of results.filter(one => !one.ok)) {
+        console.log(`\n--- 실패 출력: $ ${result.command}\n${result.tail}`);
+    }
+    if (passed) {
+        console.log(`\n다음: agent-flow ticket move --id ${entry.id} --phase 4 --non-interactive`);
+    }
+    else {
+        console.log(`\n다음: phase2 로 돌아가 고친다 → agent-flow ticket move --id ${entry.id} --phase 2 --non-interactive`);
+        process.exitCode = 1;
+    }
+}
 export async function runTicketList(opts) {
     applyTicketRootContext(opts);
     const ticketDir = detectConsumerTicketDir(opts.workspaceRoot);
     if (!ticketDir) {
         throw new Error(localizedTicket("noTicketSystem"));
+    }
+    if (opts.closed) {
+        const records = readClosedRecords(ticketDir);
+        if (opts.json) {
+            console.log(JSON.stringify(records, null, 2));
+            return;
+        }
+        console.log("ID | CLOSED | BASIS");
+        for (const record of records.slice(-Number(opts.limit || 20))) {
+            console.log(`${record.id} | ${String(record.closedAt || "").slice(0, 10)} | ${closureLabel(record)}${record.undone ? ` | 처리 안 한 단계: ${record.undone}` : ""}`);
+        }
+        return;
     }
     // 열린 티켓만 보여주는 기본 목록은 보관함을 읽지 않는다. 보관분, 전체 수, project 필터가 필요한 호출만 전체를 읽는다.
     const liveOnly = !opts.all && !opts.archived && !opts.withTotal && !opts.project;
@@ -2643,6 +2726,7 @@ export async function runTicketEdit(opts) {
         { flag: opts.planSection, heading: "Plan" },
         { flag: opts.analysis, heading: "Analysis" },
         { flag: opts.direction, heading: "Direction" },
+        { flag: opts.verify, heading: "Verify" },
     ].filter(s => String(s.flag || "").trim());
     if (!planBody.trim() && editSections.length > 0) {
         const baseBody = stripLeadingFrontMatter(readFileSync(absPath, "utf8"));
@@ -2658,6 +2742,20 @@ export async function runTicketEdit(opts) {
         throw new Error(buildPlanBodyRequiredError(planReasons, opts));
     }
     assertPlanReferencesRule(parsedPlan.body, readWorkspaceRuleIds(opts.workspaceRoot), opts); // #909: SSOT 게이트
+    // Verify 절은 승인 때 고정된다. 승인 뒤(phase2 이상)에 바꾸려면 사용자 승인이 다시 필요하다.
+    if (phase >= 2) {
+        const approvedHash = String(ticketDoc.meta.verifyHash || "");
+        const nextHash = verifyHash(parsedPlan.body);
+        const verifyChanged = approvedHash ? approvedHash !== nextHash : Boolean(verifySectionText(parsedPlan.body));
+        if (verifyChanged) {
+            if (String(opts.approval || "").trim().toLowerCase() !== "approved") {
+                throw new Error(`ticket edit: ${found.id} 의 Verify 절은 승인 때 고정됐다. 바꾸거나 새로 붙이려면 사용자 승인이 필요하다 (--approval approved).`);
+            }
+            ticketDoc.meta.verifyHash = nextHash;
+            for (const key of ["qaStatus", "qaAt", "qaCommit", "qaVerifyHash"])
+                delete ticketDoc.meta[key];
+        }
+    }
     if (opts.summary)
         ticketDoc.meta.summary = String(opts.summary).trim();
     ticketDoc.meta.updatedAt = new Date().toISOString().replace('T', ' ').split('.')[0];
@@ -2913,8 +3011,10 @@ export async function runTicketClose(opts) {
     if (closePlanningReasons.length) {
         throw new Error(`[VALIDATION FAILED] Ticket ${targetEntry.id} cannot close without complete main-ticket analysis/design evidence: ${[...new Set(closePlanningReasons)].join(", ")}.`);
     }
+    const closureRecord = buildClosureRecord(opts.workspaceRoot, targetEntry, closeMeta, closeContent, opts);
     try {
         const entry = updateTicketEntryStatus(opts.workspaceRoot, opts);
+        reportTicketClosure(opts.workspaceRoot, closureRecord);
         runTicketWorkflowQualityGate(opts.workspaceRoot, {
             ticketAbsPath: abs,
             context: `ticket close ${entry.id}`
@@ -2989,8 +3089,52 @@ export async function runTicketUse(opts) {
         }
     }
 }
+// 종료 기록: 무엇을 근거로 닫혔는지(검증됨, 미검증과 사유, 사용자 확인)를 CLI 가 남긴다. 닫힌 뒤에도 대조할 수 있다.
+function buildClosureRecord(cwd, entry, meta = {}, content = "", opts = {}) {
+    const basis = closureBasis(meta, content, cwd, opts);
+    if (!basis)
+        return null;
+    return {
+        id: entry.id,
+        title: entry.title || meta.title || "",
+        closedAt: new Date().toISOString(),
+        basis: basis.kind,
+        reason: basis.kind === "unverified" ? basis.reason : "",
+        undone: String(opts.undone || "").trim(),
+        commit: headCommit(cwd),
+        qa: basis.kind === "verified"
+            ? { at: meta.qaAt || "", commit: meta.qaCommit || "", commands: parseVerifyCommands(content) }
+            : null
+    };
+}
+function reportTicketClosure(cwd, record) {
+    if (!record)
+        return;
+    appendClosedRecord(detectConsumerTicketDir(cwd), record);
+    if (record.basis === "verified") {
+        console.log(`✅ 검증됨 — CLI 가 승인된 Verify 명령 ${record.qa.commands.length}개를 실행해 전부 통과했다 (커밋 ${String(record.qa.commit).slice(0, 8)}).`);
+    }
+    else if (record.basis === "user-confirmed") {
+        console.log("🙋 사용자 확인으로 종료 — CLI 검증 기록은 없다.");
+    }
+    else {
+        console.log(`⚠️ 미검증 종료 — 사유: ${record.reason}`);
+        console.log("이 티켓은 검증되지 않았다. 사용자 보고 첫머리에 위 줄을 그대로 옮긴다.");
+    }
+    if (record.undone)
+        console.log(`⏸ 처리 안 한 Plan 단계 — ${record.undone}`);
+}
 function assertLastResortConfirmed(opts, action /* "discard" | "rollback" */) {
-    const confirmed = action === "discard" ? opts.confirmDiscard : opts.confirmRollback;
+    if (action === "discard") {
+        // 폐기는 지우기다. 사용자 승인으로만 한다.
+        if (String(opts.approval || "").trim().toLowerCase() === "approved")
+            return;
+        throw new Error("[DISCARD GATE] 폐기는 사용자 승인이 있어야 한다 (--approval approved). 에이전트 단독으로 폐기하지 않는다.\n" +
+            "  • 일을 끝냈다 → phase3 에서 `ticket verify` 로 검증하고 닫는다.\n" +
+            "  • 검증하지 않고 닫는다 → `ticket move --phase 4 --unverified \"<사유>\"`.\n" +
+            "  • 범위나 계획이 바뀌었다 → `ticket edit` 으로 같은 티켓을 고친다.");
+    }
+    const confirmed = opts.confirmRollback;
     if (confirmed)
         return; // 명시 confirm만 통과 — 그 외 전부 거부
     const flag = action === "discard" ? "--confirm-discard" : "--confirm-rollback";
@@ -3454,7 +3598,9 @@ export async function runTicketMove(opts) {
         throw err;
     }
     const nextPhase = transition.phase;
-    if (Number.isFinite(nextPhase) && nextPhase < currentPhase) {
+    // QA(phase3)에서 구현(phase2)으로 돌아가는 것은 정상 흐름이다 — 실패를 고치러 가는 길을 막지 않는다
+    const qaReturn = currentPhase === 3 && nextPhase === 2;
+    if (Number.isFinite(nextPhase) && nextPhase < currentPhase && !qaReturn) {
         assertLastResortConfirmed(opts, "rollback");
     }
     const ticketFileName = (entry.path || computeTicketPath(entry)).split(/[/\\]/).pop();
@@ -3480,7 +3626,21 @@ export async function runTicketMove(opts) {
         if (reasons.length) {
             throw new Error(`[VALIDATION FAILED] Ticket ${entry.id} has incomplete Phase 1 planning evidence: ${reasons.join(", ")}. Fill substantive APC and compact plan content before moving to Phase 2.`);
         }
+        if (!verifySectionText(content)) {
+            throw new Error(`[VALIDATION FAILED] Ticket ${entry.id} 에 Verify 절이 없다. 검증 명령은 설계와 함께 승인받는다.\n` +
+                `  agent-flow ticket edit --id ${entry.id} --verify "$ <검증 명령>" (명령 한 줄에 하나, \`$ \` 로 시작)\n` +
+                `  명령으로 못 재는 항목은 \`- 사용자 확인: <무엇을>\` 줄로 적는다.`);
+        }
+        // 승인 시점의 Verify 절을 고정한다. 이후 바꾸려면 사용자 재승인이 필요하다.
+        parsedMeta.verifyHash = verifyHash(content);
     }
+    if (qaReturn) {
+        for (const key of ["qaStatus", "qaAt", "qaCommit", "qaVerifyHash"])
+            delete parsedMeta[key];
+    }
+    const closureRecord = nextPhase >= 4 && currentPhase < 4
+        ? buildClosureRecord(opts.workspaceRoot, entry, parsedMeta, content, opts)
+        : null;
     parsedMeta.phase = nextPhase;
     parsedMeta.status = transition.status;
     const freshDocMeta = transition.from === transition.to
@@ -3522,7 +3682,8 @@ export async function runTicketMove(opts) {
         if (nextPhase >= 4) {
             // 끝난 티켓은 이 자리에서 폐기하고 끝났다고만 알린다. 이어서 설 롤도, 가리킬 파일도 없다.
             loadTicketIndex(opts);
-            console.log(`ticket: closed -> ${entry.id} (${parsedMeta.status}). 끝난 티켓 파일은 폐기됐다.`);
+            reportTicketClosure(opts.workspaceRoot, closureRecord);
+            console.log(`ticket: closed -> ${entry.id} (${parsedMeta.status}). 종료 기록은 \`agent-flow ticket list --closed\` 로 본다.`);
             return;
         }
         console.log(`ticket: moved -> ${entry.id} is now in Phase ${nextPhase} (${parsedMeta.status})`);
