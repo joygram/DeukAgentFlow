@@ -1,4 +1,4 @@
-import { SkillSummary, TicketSummary, TicketTelemetryEntry } from './agentFlowModel';
+import { SkillSummary, TicketSummary } from './agentFlowModel';
 
 export function escapeHtml(value: string): string {
   return value
@@ -139,21 +139,6 @@ export function ticketPreviewText(ticket: TicketSummary | null): string {
   return body.length > 0 ? body.slice(0, 520) : ticket.summary;
 }
 
-export function renderTelemetryRows(entries: TicketTelemetryEntry[]): string {
-  if (entries.length === 0) return '';
-  const rows = entries
-    .slice()
-    .reverse()
-    .map((e) => {
-      const ts = e.occurredAt ? e.occurredAt.replace('T', ' ').slice(0, 16) : '-';
-      const label = e.event || e.action || '-';
-      const extra = [e.client, e.model, e.tokens != null && e.tokens > 0 ? `${e.tokens} tok` : ''].filter(Boolean).join(' · ');
-      return `<div class="telem-row"><span class="telem-ts">${escapeHtml(ts)}</span><span class="telem-label">${escapeHtml(label)}</span>${extra ? `<span class="telem-meta">${escapeHtml(extra)}</span>` : ''}</div>`;
-    })
-    .join('');
-  return `<div class="telem-block"><div class="micro-label" style="margin-bottom:4px">Telemetry</div>${rows}</div>`;
-}
-
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -176,7 +161,6 @@ export function parseSkillDoc(raw: string): { summary: string; body: string } {
 
 export function renderPreviewPanel(ticket: TicketSummary, activeId?: string): string {
   const previewText = ticketPreviewText(ticket);
-  const telemHtml = renderTelemetryRows(ticket.recentTelemetry ?? []);
   const fileLabel = ticketFileName(ticket.filePath);
   return `
     <div class="ticket-preview-panel">
@@ -188,7 +172,6 @@ export function renderPreviewPanel(ticket: TicketSummary, activeId?: string): st
         <span class="pill">${escapeHtml(compactPriority(ticket.priority))}</span>
       </div>
       <div class="preview-body">${escapeHtml(previewText)}</div>
-      ${telemHtml}
     </div>
   `;
 }

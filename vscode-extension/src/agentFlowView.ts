@@ -2,8 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawn, execFileSync } from 'child_process';
 import * as vscode from 'vscode';
-import { AgentFlowModel, AgentFlowSnapshot, AgentTarget, DEFAULT_DEUK_AI_CONTEXT_MCP_ADDRESS, GlobalConfigSummary, TicketLifecycleAction, SkillSummary, TicketStatusFilter, TicketSummary, TicketTelemetryEntry, describeTarget, describeTicketProgress, ticketLifecycleActions } from './agentFlowModel';
-import { clip, compactPathLabel, compactPhase, compactPriority, compactProgressLabel, delay, escapeHtml, formatCommandOutput, renderCommandOutputHtml, buildActiveFlowLineHtml, formatTicketDate, parseSkillDoc, renderGlobalConfigPanel, renderPreviewPanel, renderSkillPreview, renderTelemetryRows, renderTicket, renderTicketItem, shellArg, ticketFileName, ticketPreviewText } from './agentFlowViewUtils';
+import { AgentFlowModel, AgentFlowSnapshot, AgentTarget, DEFAULT_DEUK_AI_CONTEXT_MCP_ADDRESS, GlobalConfigSummary, TicketLifecycleAction, SkillSummary, TicketStatusFilter, TicketSummary, describeTarget, describeTicketProgress, ticketLifecycleActions } from './agentFlowModel';
+import { clip, compactPathLabel, compactPhase, compactPriority, compactProgressLabel, delay, escapeHtml, formatCommandOutput, renderCommandOutputHtml, buildActiveFlowLineHtml, formatTicketDate, parseSkillDoc, renderGlobalConfigPanel, renderPreviewPanel, renderSkillPreview, renderTicket, renderTicketItem, shellArg, ticketFileName, ticketPreviewText } from './agentFlowViewUtils';
 import { buildWebviewScript } from './agentFlowViewScript';
 import { t, tf, detectUiLang } from './i18n';
 

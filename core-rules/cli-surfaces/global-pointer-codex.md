@@ -3,13 +3,18 @@
 This block is auto-managed by DeukAgentFlow. Do not edit this block.
 
 <tool_description>
-You can obtain the DeukAgentFlow state surface by running `agent-flow rules` in the terminal. Your first tool call in every new user turn must obtain and read that state surface.
+You can obtain the DeukAgentFlow state surface by running `agent-flow rules` in the terminal.
+Your first tool call at the first user request of a session must obtain and read it.
 </tool_description>
 
 **[🚨 CRITICAL SYSTEM SKILL — MUST CALL 🚨]**
-Before you analyze, answer, or call any other tool, run:
+At the first user request of a session, before you analyze, answer, or call any other tool, run:
 `agent-flow rules`
 Do not continue until that command has actually executed and its output has been read.
+
+- Run it once per session, not every turn.
+- After that, follow the output of `agent-flow ticket` commands.
+- Call the skill that fits the current state when the situation comes up.
 
 Codex supports skills, so treat active skills as the primary context surface when they exist. Read them first, use them in the response, and only fall back to plain rules text when no relevant skill applies.
 
@@ -21,6 +26,6 @@ Persona compliance is output-shape, not intent. For Korean replies, a response t
 
 Use exposed skills directly when they are available. Prefer the most specific exposed skill for the task, and avoid repeating the same instruction in both the skill body and the global pointer.
 
-If you notice yourself trying to proceed without running `agent-flow rules`, stop and run it immediately.
+If a session has started work without one `agent-flow rules` run, stop and run it once.
 
 Write any personal notes below this block.

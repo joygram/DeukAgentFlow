@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.renderTicketItem = exports.renderTicket = exports.renderGlobalConfigPanel = exports.renderSkillPreview = exports.renderPreviewPanel = exports.parseSkillDoc = exports.delay = exports.renderTelemetryRows = exports.ticketPreviewText = exports.buildActiveFlowLineHtml = exports.renderCommandOutputHtml = exports.formatCommandOutput = exports.shellArg = exports.compactProgressLabel = exports.compactPriority = exports.compactPhase = exports.ticketFileName = exports.formatTicketDate = exports.compactPathLabel = exports.clip = exports.escapeHtml = void 0;
+exports.renderTicketItem = exports.renderTicket = exports.renderGlobalConfigPanel = exports.renderSkillPreview = exports.renderPreviewPanel = exports.parseSkillDoc = exports.delay = exports.ticketPreviewText = exports.buildActiveFlowLineHtml = exports.renderCommandOutputHtml = exports.formatCommandOutput = exports.shellArg = exports.compactProgressLabel = exports.compactPriority = exports.compactPhase = exports.ticketFileName = exports.formatTicketDate = exports.compactPathLabel = exports.clip = exports.escapeHtml = void 0;
 function escapeHtml(value) {
     return value
         .replace(/&/g, '&amp;')
@@ -141,22 +141,6 @@ function ticketPreviewText(ticket) {
     return body.length > 0 ? body.slice(0, 520) : ticket.summary;
 }
 exports.ticketPreviewText = ticketPreviewText;
-function renderTelemetryRows(entries) {
-    if (entries.length === 0)
-        return '';
-    const rows = entries
-        .slice()
-        .reverse()
-        .map((e) => {
-        const ts = e.occurredAt ? e.occurredAt.replace('T', ' ').slice(0, 16) : '-';
-        const label = e.event || e.action || '-';
-        const extra = [e.client, e.model, e.tokens != null && e.tokens > 0 ? `${e.tokens} tok` : ''].filter(Boolean).join(' · ');
-        return `<div class="telem-row"><span class="telem-ts">${escapeHtml(ts)}</span><span class="telem-label">${escapeHtml(label)}</span>${extra ? `<span class="telem-meta">${escapeHtml(extra)}</span>` : ''}</div>`;
-    })
-        .join('');
-    return `<div class="telem-block"><div class="micro-label" style="margin-bottom:4px">Telemetry</div>${rows}</div>`;
-}
-exports.renderTelemetryRows = renderTelemetryRows;
 function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -179,7 +163,6 @@ function parseSkillDoc(raw) {
 exports.parseSkillDoc = parseSkillDoc;
 function renderPreviewPanel(ticket, activeId) {
     const previewText = ticketPreviewText(ticket);
-    const telemHtml = renderTelemetryRows(ticket.recentTelemetry ?? []);
     const fileLabel = ticketFileName(ticket.filePath);
     return `
     <div class="ticket-preview-panel">
@@ -191,7 +174,6 @@ function renderPreviewPanel(ticket, activeId) {
         <span class="pill">${escapeHtml(compactPriority(ticket.priority))}</span>
       </div>
       <div class="preview-body">${escapeHtml(previewText)}</div>
-      ${telemHtml}
     </div>
   `;
 }

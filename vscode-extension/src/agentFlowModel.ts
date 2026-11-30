@@ -62,15 +62,6 @@ export type TicketStatusFilter = 'open' | 'closed' | 'all';
 export type TicketLifecycleAction = 'close' | 'discard' | 'archive';
 type TicketStatusFamily = 'open' | 'terminal' | 'archived' | 'unknown';
 
-export interface TicketTelemetryEntry {
-  occurredAt: string;
-  event: string;
-  action: string;
-  model?: string;
-  client?: string;
-  tokens?: number;
-}
-
 export interface TicketSummary {
   id: string;
   title: string;
@@ -81,7 +72,6 @@ export interface TicketSummary {
   createdAt: string;
   filePath: string;
   body: string;
-  recentTelemetry: TicketTelemetryEntry[];
 }
 
 export interface WorkspaceSummary {
@@ -323,9 +313,6 @@ function summariesFromCliEntries(
       // 경로를 POSIX로 정규화 — 파싱 시 한 번만 하고 view 레이어는 그대로 쓴다.
       filePath: normalizeTicketFilePathForHostPlatform(cleanText(entry.absPath, idPath)),
       body,
-      // telemetry 는 홈 디렉토리(telemetry.jsonl) 접근이 필요해 CLI 위임 범위 밖 →
-      // 홈을 직접 만지지 않기 위해 제거. (#722)
-      recentTelemetry: [] as TicketTelemetryEntry[],
     } satisfies TicketSummary;
   }).filter((t): t is TicketSummary => t !== null);
   tickets.sort((a, b) => {

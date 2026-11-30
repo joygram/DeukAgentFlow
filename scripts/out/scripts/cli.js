@@ -2,12 +2,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { basename, dirname } from "path";
 import { parseHeading, parseHeadingAtDepth, stripLeadingHashes, stripLeadingSectionNumber } from "./markdown-headings.js";
-import { parseArgs, parseSkillArgs, parseTelemetryArgs, parseTicketArgs, parseUsageArgs } from "./cli-args.js";
+import { parseArgs, parseSkillArgs, parseTicketArgs, parseUsageArgs } from "./cli-args.js";
 import { runContextCommand } from "./cli-context-commands.js";
 import { removeClaudeNormalizeEolHook, removeClaudePostToolUseHook, removeClaudePreToolUseHook, removeClaudeStopHook, removeClaudeToolGuardHook, removeClaudeUserPromptSubmitHook } from "./cli-init-claude.js";
 import { formatInitCompletionMessage, runWorkspaceMaintenance } from "./cli-init-commands.js";
 import { syncProjectRuleIdLines } from "./cli-init-instructions.js";
-import { runTelemetry } from "./cli-telemetry-commands.js";
 import { buildTicketCreateGuide, buildTicketRulesGuide, runTicketArchive, runTicketClose, runTicketConnect, runTicketCreate, runTicketDiscard, runTicketDoctor, runTicketEdit, runTicketEvidenceCheck, runTicketEvidenceReport, runTicketGuard, runTicketHandoff, runTicketHotfix, runTicketList, runTicketMeta, runTicketMigrateHome, runTicketMove, runTicketNext, runTicketRebuild, runTicketRules, runTicketSanitize, runTicketShow, runTicketStatus, runTicketUse } from "./cli-ticket-commands.js";
 import { isHomeStoreRoot, pruneGhostWorkspaces, readWorkspaceMeta, resolveHomeTicketDirForWorkspace } from "./cli-ticket-home.js";
 import { readTicketIndexJson } from "./cli-ticket-index.js";
@@ -73,8 +72,6 @@ const pkgRoot = resolvePackageRoot({ fromUrl: import.meta.url });
 function parseEntryOptions(sub, rest) {
     if (sub === "ticket")
         return parseTicketArgs(rest.slice(1));
-    if (sub === "telemetry")
-        return parseTelemetryArgs(rest);
     if (sub === "usage")
         return parseUsageArgs(rest.slice(1));
     if (sub === "skill")
@@ -394,11 +391,6 @@ async function main() {
             console.error("Unknown ticket action: " + action);
             printTicketGuide("", { ...opts, help: true });
         }
-        return;
-    }
-    if (sub === "telemetry") {
-        const opts = entryOpts;
-        await runTelemetry(opts);
         return;
     }
     if (sub === "usage") {

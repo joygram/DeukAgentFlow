@@ -2,7 +2,7 @@
   "name": "agent-flow",
   "displayName": "Agent Flow",
   "description": "VS Code extension for the Agent Flow command center and ticket workspace controls.",
-  "version": "5.2.710",
+  "version": "5.2.719",
   "publisher": "deuklab",
   "engines": {
     "vscode": "^1.85.0"

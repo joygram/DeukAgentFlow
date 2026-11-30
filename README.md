@@ -97,8 +97,6 @@ agent-flow init
 [lost]: https://arxiv.org/abs/2307.03172
 [impaired]: https://arxiv.org/abs/2607.26375
 
-- Own measurement = telemetry records ticket create/move/close counts.
-
 <!-- DEUKI-FLOW:START -->
 ### How skills steer agent behavior
 

@@ -23,7 +23,7 @@ import {
   splitTicketDocMetaSection
 } from "../out/scripts/cli-ticket-docmeta.js";
 import { generateTicketId, computeNextTicketNumber } from "../out/scripts/cli-ticket-index.js";
-import { parseArgs, parseSkillArgs, parseTelemetryArgs, parseTicketArgs, parseUsageArgs } from "../out/scripts/cli-args.js";
+import { parseArgs, parseSkillArgs, parseTicketArgs, parseUsageArgs } from "../out/scripts/cli-args.js";
 import { inferInitDefaults } from "../out/scripts/cli-prompts.js";
 
 // SSOT 픽스처 헬퍼 — 워크스페이스 마커 생성 (#685: .deuk-workspace-id 방식)
@@ -721,51 +721,6 @@ test("cli-utils.mjs - isMcpActive skips malformed config and checks next MCP pat
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("cli-args.mjs - parseTelemetryArgs supports remote sync target", () => {
-  const opts = parseTelemetryArgs([
-    "--tokens", "42",
-    "--remote", "http://127.0.0.1:8001/ingest",
-    "--rag-result", "hit",
-    "--local-fallback",
-    "--knowledge-action", "add_knowledge",
-    "--token-quality", "saved",
-    "--saved-tokens", "1200",
-    "--source", "internal",
-    "--kind", "workflow_event",
-    "--event", "ticket_created",
-    "--occurred-at", "2026-05-02T00:00:00.000Z",
-    "--phase", "1",
-    "--status", "open",
-    "--session-mode", "guided",
-    "--retries", "2",
-    "--turns", "5",
-    "--failures", "1",
-    "--phase-transitions", "3",
-    "--outcome", "success",
-    "--quality-score", "4"
-  ]);
-  assert.strictEqual(opts.tokens, 42);
-  assert.strictEqual(opts.remote, "http://127.0.0.1:8001/ingest");
-  assert.strictEqual(opts.ragResult, "hit");
-  assert.strictEqual(opts.localFallback, true);
-  assert.strictEqual(opts.knowledgeAction, "add_knowledge");
-  assert.strictEqual(opts.tokenQuality, "saved");
-  assert.strictEqual(opts.savedTokens, 1200);
-  assert.strictEqual(opts.source, "internal");
-  assert.strictEqual(opts.kind, "workflow_event");
-  assert.strictEqual(opts.event, "ticket_created");
-  assert.strictEqual(opts.occurredAt, "2026-05-02T00:00:00.000Z");
-  assert.strictEqual(opts.phase, 1);
-  assert.strictEqual(opts.status, "open");
-  assert.strictEqual(opts.sessionMode, "guided");
-  assert.strictEqual(opts.retryCount, 2);
-  assert.strictEqual(opts.turnCount, 5);
-  assert.strictEqual(opts.failureCount, 1);
-  assert.strictEqual(opts.phaseTransitionCount, 3);
-  assert.strictEqual(opts.outcome, "success");
-  assert.strictEqual(opts.qualityScore, 4);
 });
 
 test("cli-args.mjs - parseTicketArgs supports strict/status flags", () => {

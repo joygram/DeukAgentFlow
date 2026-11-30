@@ -97,8 +97,6 @@ agent-flow init
 [lost]: https://arxiv.org/abs/2307.03172
 [impaired]: https://arxiv.org/abs/2607.26375
 
-- 자체 측정 = 텔레메트리로 티켓 생성·전이·종료 횟수 기록.
-
 <!-- DEUKI-FLOW:START -->
 ### 스킬로 에이전트의 행동을 교정하는 흐름
 

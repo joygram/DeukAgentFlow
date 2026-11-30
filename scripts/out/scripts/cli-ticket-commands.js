@@ -6,7 +6,6 @@ import { buildCodingStep } from "./cli-coding-step.js";
 import { cliText } from "./cli-locales.js";
 import { projectRulePath as resolveProjectRulePath } from "./cli-rule-registry.js";
 import { buildRolePersonaSurfaceForRole, getActiveRoleSkillIds, getActiveSkillsSurface } from "./cli-skill-commands.js";
-import { appendInternalWorkflowEvent, buildTelemetrySummary, getTelemetryCompactSummary } from "./cli-telemetry-commands.js";
 import { buildTransitionValidationDocMeta, clearDocMetaFrontmatterSummary, mergeDocMetaUpdate, splitTicketDocMetaSection } from "./cli-ticket-docmeta.js";
 import { readTicketDocument, renderTicketDocument, resolveTicketEntryOrComputedPath, writeTicketDocument, writeTicketMarkdownFile } from "./cli-ticket-document.js";
 import { buildEvidenceSectionsForTransition, buildRequiredFlagsGuideText, evidenceFlagForSlotHeading, extractMarkdownSection, followUpDecisionMeansNoFollowUp, getAnalysisDesignIncompleteReasons, getCloseWorkflowReasons, getEvidenceFlagSpecsForTargetState, getPhase1PlanBodyReasons, hasPhase2ExecutionEvidence, hasPlaceholderTokens, meetsDocsReflectedGate, mergeH2SectionsIntoBody, normalizePhase1PlanBodyHeadings, resolveTicketType, TICKET_TYPES } from "./cli-ticket-evidence.js";
@@ -230,11 +229,8 @@ function renderDesignCanonUnresolved(reason) {
     return `${DESIGN_CANON_HEADING}\n\n` +
         `🚨 **설계 정본 미해소 — ${reason}**\n\n` +
         `이 상태로는 코드·기억이 유일한 판단 근거가 되고, 그 판단은 검증할 정본이 없다.\n\n` +
-        `**🔧 지금 Skill 툴로 \`${DESIGN_CANON_RESOLVER_SKILL}\`를 호출해 해소하라 (선언이 아니라 호출).** ` +
-        `그 스킬이 정본 부재·불일치를 다루는 자리다 — 없으면 작성하고, 어긋나면 설계 기준으로 정본화한다. ` +
-        `호출하지 않은 채 "확인했다"고 넘어가는 것은 해소가 아니다.\n\n` +
-        `해소되면 티켓 Design이 그 정본 파일명을 가리키게 \`ticket edit --design\`으로 고친다. ` +
-        `이 블록은 정본이 실제로 해소될 때까지 매 턴 다시 나온다.`;
+        `\`${DESIGN_CANON_RESOLVER_SKILL}\` 스킬로 해소한다 — 이 세션에서 아직 호출하지 않았으면 Skill 툴로 호출하고, 이미 호출했으면 그 절차를 이어간다.\n\n` +
+        `해소되면 티켓 Design이 그 정본 파일명을 가리키게 \`ticket edit --design\`으로 고친다.`;
 }
 function readActiveDesignCanon(workspaceRoot, activeEntry) {
     const resolved = resolveDesignCanon(workspaceRoot, activeEntry);
@@ -470,10 +466,10 @@ function readWorkspaceProfile(workspaceRoot, workspace, platform = null) {
 }
 function buildRoleContextBlock(domainFocus, workspaceProfile, activeRole = "", activeWorkspace = "", roleSkillIds = []) {
     const invokeDirective = roleSkillIds.length > 0
-        ? `\n\n**🔧 지금 이 롤로 서려면 Skill 툴을 실제로 호출하라 (선언이 아니라 호출):** ${roleSkillIds.map(id => `\`${id}\``).join(", ")} 스킬을 Skill 툴로 지금 invoke하라. 롤 스킬을 invoke하지 않은 채 "롤이라고 생각만" 하는 것은 서브FSM이 서지 않은 것 — 롤 전환이 강제될 수 없는 "없는 엣지"로 전락한다.`
+        ? `\n\n이 phase의 롤 스킬: ${roleSkillIds.map(id => `\`${id}\``).join(", ")}. 이 티켓 범위에 해당하는 롤을, 이 세션에서 아직 호출하지 않았으면 Skill 툴로 호출해 선다. 이미 호출한 롤 스킬은 다시 호출하지 않는다.`
         : "";
     const roleHeader = activeRole
-        ? `## 🎭 현재 역할 (ACTIVE ROLE)\n\n너는 지금 **${activeRole}** 롤이다${activeWorkspace ? ` (워크스페이스: ${activeWorkspace})` : ""}. 이 phase의 서브 FSM으로서 그 롤의 규율대로 산출을 낸다. 롤이 바뀌면(전이) 이 선언이 바뀐다 — 매 턴 이 줄을 읽어 자신이 어느 모드인지 재확인한다.${invokeDirective}`
+        ? `## 🎭 현재 역할 (ACTIVE ROLE)\n\n너는 지금 **${activeRole}** 롤이다${activeWorkspace ? ` (워크스페이스: ${activeWorkspace})` : ""}. 이 phase의 서브 FSM으로서 그 롤의 규율대로 산출을 낸다. 롤이 바뀌면(전이) 이 선언이 바뀐다.${invokeDirective}`
         : `## 🎭 현재 역할 (ACTIVE ROLE)\n\n**롤 미할당** — 활성 티켓이 없어 어느 서브 FSM에도 서 있지 않다. 작업을 시작하려면 티켓을 먼저 세워라(planner/designer). 다른 워크스페이스의 phase가 현재 롤을 대신하지 않는다.`;
     const parts = [domainFocus, workspaceProfile].map(s => String(s || "").trim()).filter(Boolean);
     const dynamic = parts.length === 0
@@ -722,8 +718,8 @@ function transitionDemandSection(fromState, toState, lang) {
     const skills = skillsForStateName(toState);
     const skillPart = skills.length > 0
         ? (lang === "en"
-            ? ` The transition is what makes ${skills.map(id => `\`${id}\``).join(", ")} apply — invoke them with the Skill tool at the moment you move.`
-            : ` ${skills.map(id => `\`${id}\``).join(", ")} 가 서는 시점이 바로 이 전이다 — 옮기는 그 자리에서 Skill 툴로 호출하라.`)
+            ? ` The transition is what makes ${skills.map(id => `\`${id}\``).join(", ")} apply — invoke the ones not yet invoked this session with the Skill tool at the moment you move.`
+            : ` ${skills.map(id => `\`${id}\``).join(", ")} 가 서는 시점이 바로 이 전이다 — 이 세션에서 아직 호출하지 않았으면 옮기는 그 자리에서 Skill 툴로 호출한다.`)
         : "";
     return lang === "en"
         ? `\n\n🚦 **Transition is required, not optional.** Do not keep working in ${fromState}. Either run the move to ${toState} now, or state which evidence slot is still empty and fill it this turn.${skillPart}`
@@ -865,18 +861,18 @@ function printPhaseAdvanceHint(ticketId, phase, status, opts = {}, meta = {}) {
     catch { /* guidance is best-effort */ }
 }
 const ESCALATION_JOLTS = [
-    "🔥 야. 지금 물어보려던 그거, 네가 방금 윗줄에 답 써놨다. 다시 읽고 그냥 해라.",
-    "⛔ 선택지 두 개 나열해서 던지려고 했지? 그건 일 넘기는 거다. 설계로 갈라라.",
-    "🚨 '어느 쪽으로 할까요' — 이 문장 쓰는 순간 게이트 위반이다. 근거로 판정해라.",
-    "👊 되묻기는 안전장치가 아니라 회피다. 원 요구에서 답이 나오면 그게 결론이다.",
-    "🩸 사용자가 이미 말했는데 또 확인받으려 하지 마라. 두 번 묻는 건 안 들은 거다.",
-    "⚡ 물어볼 시간에 정본 열어라. 정본이 가르면 질문은 없어진다.",
-    "🎯 크고 되돌리기 어려워서 묻는 건 이유가 아니다. 방향이 갈릴 때만 물어라.",
-    "💀 '확인차 여쭤요'는 대부분 자기 방어다. 진짜 결정점인지 3항으로 재라.",
-    "🪤 '제 판단은 A입니다. A로 갈까요?' — 앞 문장에서 이미 끝났다. 물음표를 지우고 A를 실행해라.",
-    "🧨 판정을 끝낸 뒤 승인으로 되던지는 게 네 반복 패턴이다. 결론을 썼으면 그 응답 안에서 실행까지 간다.",
-    "🔒 승인이 필요한 자리는 phase1→2 전이 하나뿐이다. 나머지 자리의 '해도 될까요'는 전부 회피다.",
-    "🛠️ 도구 인자를 사용자에게 고르게 하지 마라. 네가 채울 수 있는 슬롯은 채우고 진행하는 것이 네 일이다.",
+    "방금 윗줄에 답을 써 놓고 물으려 한다면: 그 답을 다시 읽고 실행한다. 이미 정한 것을 묻는 것은 사용자 시간만 쓴다.",
+    "선택지를 둘 나열해 넘기려 한다면: 설계와 원 요구에 대조해 하나를 고르고, 고른 근거를 한 줄로 보고한다.",
+    "'어느 쪽으로 할까요'를 쓰려 한다면: 그 문장을 지우고 근거로 판정한 쪽을 실행한다.",
+    "확인이 안전장치로 느껴진다면: 원 요구에서 답이 나오는지 먼저 본다. 나오면 그것이 결론이다.",
+    "사용자가 이미 말한 것을 다시 확인하려 한다면: 그 말을 다시 읽고 그대로 한다. 두 번 묻는 것은 듣지 않은 것과 같다.",
+    "질문이 떠오르면: 설계 정본을 먼저 연다. 정본이 가르는 문제는 질문이 아니다.",
+    "일이 커서 묻고 싶다면: 크기는 묻는 이유가 아니다. 방향이 둘로 갈리는지만 본다.",
+    "'확인차 여쭙니다'를 쓰려 한다면: 틀렸을 때 사용자가 되돌릴 수 있는 일인지 본다. 되돌릴 수 있으면 실행하고 보고한다.",
+    "'제 판단은 A입니다. A로 갈까요?'를 쓰려 한다면: 물음표를 지우고 같은 응답 안에서 A를 실행한다.",
+    "판정을 끝내고 승인으로 되던지려 한다면: 결론을 쓴 응답에서 실행까지 마친다.",
+    "승인이 필요한지 헷갈리면: 승인 자리는 phase1→2 전이 하나다. 그 밖의 '해도 될까요'는 쓰지 않는다.",
+    "도구 인자를 사용자에게 고르게 하려 한다면: 채울 수 있는 값은 직접 채우고 진행한다.",
 ];
 const LANGUAGE_JOLTS = [
     "🗣️ 이 세션의 응답 언어는 이미 정해져 있다. 다시 판정하지 마라 — 판정할 여지가 있다고 믿는 순간 미끄러진다.",
@@ -908,20 +904,6 @@ function buildLanguageGateBlock(lang = "ko") {
     ].join("\n");
 }
 function buildEscalationGateBlock() {
-    return [
-        composeEscalationJolt(),
-        "",
-        "1. 선결 판정 — 답이 이미 이 턴에 나왔나(내가 썼든 사용자가 썼든). 나왔으면 그게 답이다, 묻지 마라.",
-        "2. VOI — 원 요구·설계·룰에서 방향이 하나로 좁혀지나. 좁혀지면 자율 진행. 사용자 지시가 과거 문서보다 우선이다.",
-        "3. 진짜 결정점 — 위 둘을 통과하고도 설계가 못 가르는 방향이 둘 이상 남았나. 그때만 물어라.",
-        "4. 묻지 않기로 했으면 그 자리에서 롤로 서라 — 이슈 성격에 맞는 롤 스킬을 Skill 툴로 호출하고 그 롤의 규율으로 판정한다. 설계·구조 이슈는 role-architect, 구현 이슈는 role-programmer, 검증·재현 이슈는 role-qa, 완료·정리 이슈는 role-closer다. 호출 없이 그냥 진행하는 것은 판정이 아니라 추측이다.",
-        "5. 판정하러 선 롤은 판정하고 돌아온다 — 갱신할 것을 갱신한 뒤 원래 하던 일을 잇는다. 롤 스킬의 STOP은 그 phase를 완주했을 때 발동하는 것이지, 판정하러 들른 자리에서 멈추라는 뜻이 아니다. 승인은 최종 산출에서 한 번 받는다.",
-        "6. 판정 결과를 승인 요청으로 되던지지 마라 — `내 판단은 A다. A로 갈까?`는 1번 위반이다. 판정했으면 그 자리에서 A를 실행하고, 실행한 결과를 보고한다. 결론을 쓴 문장과 같은 응답에서 그 결론을 다시 묻는 것이 이 게이트가 잡는 전형이다.",
-        "7. 승인이 필요한 자리는 CLI가 지정한 자리뿐이다 — `ticket move --approval approved`가 요구하는 phase1→2 전이가 그것이다. 그 밖의 자리에서 `해도 될까요`를 붙이는 것은 게이트가 아니라 회피이며, 도구 슬롯(`--workspace` 등)을 사용자에게 고르게 하는 것도 같은 회피다. 네가 채울 수 있는 값은 네가 채운다.",
-        "8. 되물음 충동 자체가 신호다 — 물어보고 싶어지면 그 순간 근거를 대고 실행하는 쪽으로 전환한다. 틀린 실행은 사용자가 되돌리게 하면 되지만, 매 자리 확인은 되돌릴 수도 없이 매번 비용을 물린다."
-    ].join("\n");
-}
-function composeEscalationJolt() {
     return ESCALATION_JOLTS[Date.now() % ESCALATION_JOLTS.length];
 }
 export function runTicketRules(opts = {}) {
@@ -1315,8 +1297,7 @@ function printTicketUseNextSteps(found, foundDoc, opts = {}) {
 function getHandoffSummary(out) {
     const next = out.nextTicket ? `${out.nextTicket.id}:${out.nextTicket.status}` : "none";
     const blockers = out.reasons?.length ? out.reasons.join(",") : "none";
-    const telemetry = out.telemetrySummary || "telemetry none";
-    return `${out.current.id} | phase=${out.current.phase} | status=${out.current.status} | next=${next} | blockers=${blockers} | ${telemetry}`;
+    return `${out.current.id} | phase=${out.current.phase} | status=${out.current.status} | next=${next} | blockers=${blockers}`;
 }
 function buildTicketContentSection(ticketContent, docsLanguage) {
     const trimmed = String(ticketContent || "").trim();
@@ -2430,16 +2411,6 @@ export async function runTicketCreate(opts) {
         printExecutionSurface(ticketId, abs, executionSurfaceOpts);
         printUsageReminder(opts.workspaceRoot, opts);
         console.log(`${opts.dryRun ? "ticket-created-dryrun" : "ticket-created-ok"} ${ticketId} | phase=ph1 | status=open | ${toDriveAbsolutePath(abs)}`);
-        if (!opts.dryRun) {
-            appendTelemetryEvent(opts.workspaceRoot, {
-                event: "ticket_created",
-                action: "ticket-create",
-                ticket: ticketId,
-                file: path,
-                phase: 1,
-                status: "open"
-            });
-        }
         const configSync = loadInitConfig(opts.workspaceRoot);
         if (!opts.dryRun && configSync && configSync.remoteSync && configSync.pipelineUrl) {
             syncToPipeline(configSync.pipelineUrl, { action: "create", ticket: meta });
@@ -2803,19 +2774,7 @@ export async function runTicketHandoff(opts) {
             status: nextTicket.status,
             path: nextTicket.path
         } : null,
-        nextAction: nextTicket ? "continue-ticket" : "inspect-git-history",
-        telemetry: (() => {
-            const summary = buildTelemetrySummary(opts.workspaceRoot);
-            if (!summary)
-                return null;
-            return {
-                logEntries: summary.logEntries,
-                coverageRate: summary.eventCoverageRate,
-                tdwCoverageRate: summary.tdwCoverageRate,
-                totalTokens: summary.totalTokens
-            };
-        })(),
-        telemetrySummary: getTelemetryCompactSummary(opts.workspaceRoot)
+        nextAction: nextTicket ? "continue-ticket" : "inspect-git-history"
     };
     if (opts.json) {
         console.log(JSON.stringify(out, null, 2));
@@ -2964,14 +2923,6 @@ export async function runTicketClose(opts) {
         }
         const finalPath = computeTicketPath(entry);
         const finalAbsPath = makePath(opts.workspaceRoot, finalPath);
-        appendTelemetryEvent(opts.workspaceRoot, {
-            event: "ticket_closed",
-            action: "ticket-close",
-            ticket: entry.id,
-            file: finalPath,
-            phase: 4,
-            status: opts.status
-        });
         const normalizedStatus = String(opts.status || "closed").toLowerCase();
         if (normalizedStatus === "closed") {
             printTicketEndLine(entry.id, finalAbsPath, {
@@ -3053,33 +3004,6 @@ function assertLastResortConfirmed(opts, action /* "discard" | "rollback" */) {
         `→ this is NOT a discard reason. Use \`ticket edit --scope/--plan/--analysis/--direction\` ` +
         `to amend the SAME ticket in place. Do not discard→recreate.\n` +
         `  • The premise is genuinely wrong → re-run with ${flag} to proceed.`);
-}
-function appendTelemetryEvent(cwd, entry) {
-    try {
-        appendInternalWorkflowEvent(cwd, {
-            event: entry.event || "workflow_event",
-            ticket: entry.ticket || "",
-            action: entry.action || entry.event || "workflow-event",
-            file: entry.file || "",
-            phase: entry.phase,
-            status: entry.status || "",
-            sessionMode: entry.sessionMode || "",
-            originSource: entry.originSource || "",
-            ragResult: entry.ragResult || "",
-            localFallback: Boolean(entry.localFallback),
-            knowledgeAction: entry.knowledgeAction || "",
-            knowledgeSourceKind: entry.knowledgeSourceKind || "",
-            knowledgeIngestionCategory: entry.knowledgeIngestionCategory || "",
-            knowledgeCorpus: entry.knowledgeCorpus || "",
-            knowledgeOriginTool: entry.knowledgeOriginTool || "",
-            knowledgeFreshness: entry.knowledgeFreshness || "",
-            tokenQuality: entry.tokenQuality || "",
-            savedTokens: Number(entry.savedTokens || 0)
-        });
-    }
-    catch (err) {
-        console.warn(`[WARNING] Telemetry append failed for ${entry.ticket || "unknown"}: ${err.message}`);
-    }
 }
 export function pickTicketEntry(opts, indexJson) {
     const rows = filterTicketEntries(indexJson.entries, opts)
@@ -3248,15 +3172,6 @@ export async function runTicketArchive(opts) {
     if (opts.dryRun)
         return;
     writeTicketIndexJson(opts.workspaceRoot, indexJson, opts);
-    if (result?.id) {
-        appendTelemetryEvent(opts.workspaceRoot, {
-            event: "ticket_archived",
-            action: "ticket-archive",
-            ticket: result.id,
-            file: result.path,
-            status: "archived"
-        });
-    }
     return result;
 }
 export async function runTicketDiscard(opts) {
@@ -3328,16 +3243,6 @@ export async function runTicketDiscard(opts) {
         ...indexJson,
         entries: nextEntries
     }, opts);
-    appendTelemetryEvent(opts.workspaceRoot, {
-        event: "ticket_discarded",
-        action: "ticket-discard",
-        ticket: found.id,
-        file: relativePath,
-        phase,
-        status: "discarded",
-        sessionMode: opts.sessionMode || "",
-        originSource: opts.source || ""
-    });
     console.log(`ticket: discarded -> ${found.id} (${discardReason})`);
     return { id: found.id, path: relativePath, discarded: true };
 }
@@ -3497,7 +3402,6 @@ export async function runTicketMove(opts) {
             dstIndex.entries = [...(dstIndex.entries || []), { ...sourceEntry, workspace: targetBreadcrumb }];
             writeTicketIndexJson(targetCwd, dstIndex);
             console.log(`ticket: moved workspace -> ${sourceEntry.id} (${sourceMeta.breadcrumb || targetBreadcrumb})`);
-            appendTelemetryEvent(targetCwd, { event: "ticket_workspace_moved", action: "ticket-move-workspace", ticket: sourceEntry.id, from: sourceOpts.workspaceRoot, to: targetCwd });
             return;
         }
         opts.workspaceRoot = targetOpts.workspaceRoot;
@@ -3615,18 +3519,6 @@ export async function runTicketMove(opts) {
             ticketAbsPath: finalAbsPath,
             context: `ticket move ${entry.id}`
         });
-        appendTelemetryEvent(opts.workspaceRoot, {
-            event: "ticket_phase_moved",
-            action: "ticket-move",
-            ticket: entry.id,
-            file: toWsRelativePath(opts.workspaceRoot, finalAbsPath),
-            phase: nextPhase,
-            status: parsedMeta.status,
-            from: transition.from,
-            to: transition.to,
-            sessionMode: opts.sessionMode || "",
-            originSource: opts.source || ""
-        });
         if (nextPhase >= 4) {
             // 끝난 티켓은 이 자리에서 폐기하고 끝났다고만 알린다. 이어서 설 롤도, 가리킬 파일도 없다.
             loadTicketIndex(opts);
@@ -3636,8 +3528,8 @@ export async function runTicketMove(opts) {
         console.log(`ticket: moved -> ${entry.id} is now in Phase ${nextPhase} (${parsedMeta.status})`);
         const transitionSkills = transition.skills || [];
         if (transitionSkills.length > 0) {
-            console.log(`\n🎭 **${transition.from} → ${transition.to} 전이 — 지금 Skill 툴로 ${transitionSkills.map(id => `\`${id}\``).join(", ")}를 호출하라.**\n` +
-                `이 전이가 스킬 호출의 시점이다. 호출하지 않은 채 이어가면 이 국면의 롤이 서지 않는다.`);
+            console.log(`\n🎭 **${transition.from} → ${transition.to} 전이 — 이 국면의 스킬: ${transitionSkills.map(id => `\`${id}\``).join(", ")}.**\n` +
+                `이 세션에서 아직 호출하지 않은 것만 Skill 툴로 호출해 선다. 이미 호출한 스킬은 다시 호출하지 않는다.`);
         }
         if (nextPhase === 2 && existsSync(resolveProjectRulePath(opts.workspaceRoot))) {
             console.log("\n" + buildCodingStep(opts.workspaceRoot, PACKAGE_ROOT, "modify", ""));

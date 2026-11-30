@@ -18,7 +18,7 @@ claude plugin install deuk-agent-flow@deuk-family
 ## Data handling
 
 - Tickets stay local in `~/.deuk/tickets/`.
-- No personal data collected; telemetry stays local unless the user runs `telemetry sync`.
+- No personal data collected.
 
 ## License
 

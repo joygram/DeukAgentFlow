@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import { dirname, join } from "path";
-import { DEUK_ROOT_DIR, UTIL_TEXT, composeSurfaceWithinBudget, getUserSkillsConfigPath, getUserSkillsDir, localized, makePath, parseFrontMatter, resolvePackageRoot, toFileUri } from "./cli-utils.js";
+import { DEUK_ROOT_DIR, UTIL_TEXT, composeSurfaceWithinBudget, getUserSkillsConfigPath, getUserSkillsDir, localized, makePath, parseFrontMatter, resolvePackageRoot } from "./cli-utils.js";
 import { applyHonorific } from "./cli-persona-commands.js";
 import { listVocabEntries } from "./persona-vocab-store.js";
 const SKILL_TEXT = {
@@ -309,48 +309,44 @@ function buildPersonaVocabSection(opts = {}) {
         out.push("- **상황별**", ...situationLines);
     return out.length > 1 ? applyHonorific(out.join("\n")) : "";
 }
+const ACTIVE_SKILLS_USAGE = "이 상태에서 쓸 수 있는 스킬이다. 본문은 클라이언트에 등록돼 있다 — 해당 상황이 왔을 때 Skill 툴로 호출하고, 이 세션에서 이미 호출한 스킬은 다시 호출하지 않는다.";
 function buildActiveSkillAction(cwd, id, area) {
-    const src = sourceSkillPath(cwd, id);
-    const fileUri = toFileUri(src);
-    const readApply = `[SKILL.md](${fileUri})을 읽고 적용한 뒤 움직인다`;
     switch (id) {
         case "persona-maid":
-            return `- **${id}**: 이 롤의 어휘는 위 표면에 실려 있다 — 그 결로 말하고, ${readApply}.`;
+            return `- **${id}**: 롤 전이 출력에 실린 어휘의 결로 말한다. 말투가 평평해지면 이미 호출했어도 다시 호출한다.`;
         case "ticket-status-surface":
-            return `- **${id}**: 티켓 상태를 보고할 때 CLI 티켓 카드 줄을 그대로 옮기고 티켓 링크를 남긴다. ${readApply}.`;
+            return `- **${id}**: 티켓 상태를 보고할 때 CLI 티켓 카드 줄을 그대로 옮기고 티켓 링크를 남긴다.`;
         case "generated-file-guard":
-            return `- **${id}**: 생성물을 고치기 전에 소스 주인을 찾아 소스를 고치고 생성물을 다시 만든다. ${readApply}.`;
+            return `- **${id}**: 생성물을 고치기 전에 소스 주인을 찾아 소스를 고치고 생성물을 다시 만든다.`;
         case "context-recall":
-            return `- **${id}**: ${area || "현재 국면"}에서 로컬 소스와 티켓을 먼저 읽은 뒤에 recall을 조회하고, 적중은 근거로 다룬다. ${readApply}.`;
+            return `- **${id}**: ${area || "현재 국면"}에서 로컬 소스와 티켓을 먼저 읽은 뒤에 recall을 조회하고, 적중은 근거로 다룬다.`;
         case "doc-sync":
-            return `- **${id}**: 문서를 고치기 전에 docs 진입점을 읽고 doc scan/pollution/scatter/stale로 형식 사실을 모은 뒤 설계 기준으로 정본화한다. ${readApply}.`;
+            return `- **${id}**: 문서를 고치기 전에 docs 진입점을 읽고 doc scan/pollution/scatter/stale로 형식 사실을 모은 뒤 설계 기준으로 정본화한다.`;
         case "rule-reload":
-            return `- **${id}**: 룰·정본을 기억으로 대신하지 않는다 — PROJECT_RULE.md와 대상 설계 정본을 실제로 Read해 다시 올린 뒤 하던 일을 잇는다. ${readApply}.`;
+            return `- **${id}**: 룰·정본을 기억으로 대신하지 않는다 — PROJECT_RULE.md와 대상 설계 정본을 실제로 Read해 다시 올린 뒤 하던 일을 잇는다.`;
         case "role-planner":
-            return `- **${id}**: phase1 분석자로 선다. 숨은 가정·리스크·APC를 드러내고 구현은 하지 않는다. ${readApply}.`;
+            return `- **${id}**: phase1 분석자로 선다. 숨은 가정·리스크·APC를 드러내고 구현은 하지 않는다.`;
         case "role-architect":
-            return `- **${id}**: phase1 설계자로 선다. 대상의 성격을 먼저 분류하고 거기서 목표 구조를 연역한다. 코드 현상을 정본으로 삼지 않는다. ${readApply}.`;
+            return `- **${id}**: phase1 설계자로 선다. 대상의 성격을 먼저 분류하고 거기서 목표 구조를 연역한다. 코드 현상을 정본으로 삼지 않는다.`;
         case "role-ux-designer":
-            return `- **${id}**: UI·시각 산출물이 스코프에 있으면 phase1 UX 설계자로 선다. 정보위계·접근성·시각미학을 구조 판정과 별도 축으로 판정한다. ${readApply}.`;
+            return `- **${id}**: UI·시각 산출물이 스코프에 있으면 phase1 UX 설계자로 선다. 정보위계·접근성·시각미학을 구조 판정과 별도 축으로 판정한다.`;
         case "role-programmer":
-            return `- **${id}**: phase2 구현자로 선다. 파일을 고치기 전에 목표를 한 줄로 쓰고 Design·Plan에서 투두 목록을 세운 뒤, 항목마다 정한 근거로 하나씩 닫는다. 승인된 APC·설계 안에서만 구현한다. ${readApply}.`;
+            return `- **${id}**: phase2 구현자로 선다. 파일을 고치기 전에 목표를 한 줄로 쓰고 Design·Plan에서 투두 목록을 세운 뒤, 항목마다 정한 근거로 하나씩 닫는다. 승인된 APC·설계 안에서만 구현한다.`;
         case "role-qa":
-            return `- **${id}**: phase3 검증자로 선다. 통과시키는 자가 아니라 리스크를 찾는 자로서 설계와 구현의 정합을 실제 실행 결과로 검증한다. ${readApply}.`;
+            return `- **${id}**: phase3 검증자로 선다. 통과시키는 자가 아니라 리스크를 찾는 자로서 설계와 구현의 정합을 실제 실행 결과로 검증한다.`;
         case "role-closer":
-            return `- **${id}**: phase4 정리자로 선다. 완료 근거와 잔여 리스크를 정본화하고 필요하면 문서를 맞춘다. 새 작업을 자작하지 않는다. ${readApply}.`;
+            return `- **${id}**: phase4 정리자로 선다. 완료 근거와 잔여 리스크를 정본화하고 필요하면 문서를 맞춘다. 새 작업을 자작하지 않는다.`;
         case "safe-refactor":
-            return `- **${id}**: 동작을 보존하는 리팩터링만 작게 하고 전후 동등성을 근거로 확인한다. ${readApply}.`;
+            return `- **${id}**: 동작을 보존하는 리팩터링만 작게 하고 전후 동등성을 근거로 확인한다.`;
         case "project-pilot":
-            return `- **${id}**: 프로젝트 파일럿 흐름으로 현재 위치를 잡고 맞는 워크스페이스·티켓 표면을 고른다. ${readApply}.`;
+            return `- **${id}**: 프로젝트 파일럿 흐름으로 현재 위치를 잡고 맞는 워크스페이스·티켓 표면을 고른다.`;
         case "flow-ticket-clean":
-            return `- **${id}**: 티켓 흐름은 CLI로만 정리한다 — 티켓 마크다운을 손으로 고치지 않는다. ${readApply}.`;
-        default:
-            return `- **${id}**: ${readApply}. 그 스킬이 지정한 CLI 명령·검사를 실행한다.`;
+            return `- **${id}**: 티켓 흐름은 CLI로만 정리한다 — 티켓 마크다운을 손으로 고치지 않는다.`;
+        default: {
+            const summary = readSkillMeta(cwd, id).summary;
+            return summary ? `- **${id}**: ${applyHonorific(summary)}` : `- **${id}**`;
+        }
     }
-}
-function buildActiveSkillActions(cwd, ids, area) {
-    const lines = ids.map(id => buildActiveSkillAction(cwd, id, area));
-    return lines.length === 0 ? "" : `## Active Skill Actions\n\n${lines.join("\n")}`;
 }
 export function getActiveRoleSkillIds(cwd = process.cwd(), area = null) {
     if (!area)
@@ -386,15 +382,6 @@ export function buildRolePersonaSurfaceForRole(roleId) {
     const identity = ROLE_PERSONA_IDENTITY[roleId] || "";
     return renderRolePersona(identity);
 }
-function buildRolePersonaSurface(cwd, ids) {
-    if (!ids.includes("persona-maid"))
-        return "";
-    const roleId = ids.find(id => readSkillMeta(cwd, id).category === "role");
-    if (!roleId)
-        return "";
-    const identity = ROLE_PERSONA_IDENTITY[roleId] || "";
-    return renderRolePersona(identity);
-}
 function renderRolePersona(identity) {
     const vocab = buildPersonaVocabSection({ identity, includeOtherIdentities: false, lang: "ko" });
     if (!vocab)
@@ -412,30 +399,16 @@ export function getActiveSkillsSurface(cwd = process.cwd(), area = null) {
     const ids = getActiveSkillIds(cwd, area);
     if (ids.length === 0)
         return "";
-    const lines = ids.map(id => {
-        const meta = readSkillMeta(cwd, id);
-        const fileUri = toFileUri(sourceSkillPath(cwd, id));
-        return meta.summary
-            ? `- **${id}**: ${applyHonorific(meta.summary)} ([SKILL.md](${fileUri}))`
-            : `- **${id}** ([SKILL.md](${fileUri}))`;
-    });
+    const lines = ids.map(id => buildActiveSkillAction(cwd, id, area));
     const budgeted = composeSurfaceWithinBudget([
         {
             id: "active-skills",
-            content: `## Active Skills\n\n${lines.join("\n")}`,
+            content: `## Active Skills\n\n${ACTIVE_SKILLS_USAGE}\n\n${lines.join("\n")}`,
             priority: 1,
             required: true,
         },
-        {
-            id: "active-skill-actions",
-            content: buildActiveSkillActions(cwd, ids, area),
-            priority: 2,
-        },
     ], SURFACE_BUDGET_LINES);
-    const persona = buildRolePersonaSurface(cwd, ids);
-    if (!persona)
-        return budgeted;
-    return budgeted ? `${budgeted}\n\n${persona}` : persona;
+    return budgeted;
 }
 function syncNativePlatforms(cwd, id, config, dryRun) {
     if (!config.exposed.includes(id))

@@ -622,22 +622,6 @@ body:not(.settings-open) .global-config {
   align-self: end;
   white-space: nowrap;
 }
-.telem-block {
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-  display: grid;
-  gap: 3px;
-}
-.telem-row {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 11px;
-  flex-wrap: wrap;
-}
-.telem-ts { color: var(--muted); white-space: nowrap; }
-.telem-label { font-weight: 600; }
-.telem-meta { color: var(--muted); }
 button {
   appearance: none;
   border: 0;
