@@ -18,7 +18,7 @@
   { "id": "docu-drift", "on": true, "tools": ["Edit", "Write"], "what": "DeukWriter 도큐모델 드리프트" },
   { "id": "flow-flag", "on": true, "tools": ["Edit", "Write"], "what": "rpg2d 흐름 플래그 덧대기(비햅 밖 상태 플래그·게이트 콜백·장부 키)" },
   { "id": "full-scan", "on": true, "tools": ["Edit", "Write"], "what": "rpg2d 스케줄러·자동·성장 경로 전수 검사(표·가방·레시피 전체 순회)" },
-  { "id": "agent-tool", "on": true, "tools": ["Agent", "Workflow"], "what": "서브에이전트 사용" },
+  { "id": "agent-tool", "on": false, "tools": ["Agent", "Workflow"], "what": "서브에이전트 사용" },
   { "id": "ask-user-question", "on": true, "tools": ["AskUserQuestion"], "what": "선택 팝업" },
   { "id": "send-message", "on": true, "tools": ["SendMessage"], "what": "다른 세션에 메시지 보내기" },
   { "id": "ending-live", "on": true, "tools": ["Bash"], "what": "도구 직전 어미 위반" },

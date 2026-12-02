@@ -954,21 +954,26 @@ function syncClaudeHookLibrary() {
   registerClaudeDenyHook(makePath(sourceDir, "deny-rules.json"));
 }
 
-const DENY_HOOK_COMMAND = 'node "$HOME/.claude/hooks/lib/deny.mjs"';
+// hook.sh normalizes its own path and fails closed; the command carries no path logic or arguments.
+const DENY_HOOK_COMMAND = 'sh "$HOME/.claude/hooks/hook.sh"';
+const ownsDenyHook = (command) => command === DENY_HOOK_COMMAND || String(command ?? "").includes("hooks/lib/deny.mjs");
 
 function registerClaudeDenyHook(sheetPath) {
   if (!existsSync(sheetPath)) return;
   const settingsPath = makePath(resolveUserHome(), ".claude", "settings.json");
+  const localPath = makePath(resolveUserHome(), ".claude", "hooks", "deny-rules.local.json");
+  const local = new Map<string, any>(existsSync(localPath) ? JSON.parse(readFileSync(localPath, "utf8")).map((rule) => [rule.id, rule]) : []);
   const tools = new Set<string>();
-  for (const rule of JSON.parse(readFileSync(sheetPath, "utf8"))) {
+  for (const base of JSON.parse(readFileSync(sheetPath, "utf8"))) {
+    const rule = { ...base, ...(local.get(base.id) ?? {}) };
     if (rule.on) for (const tool of rule.tools) tools.add(tool);
   }
   const matcher = [...tools].sort().join("|");
   const settings = existsSync(settingsPath) ? JSON.parse(readFileSync(settingsPath, "utf8") || "{}") : {};
   settings.hooks ??= {};
   const entries = (settings.hooks.PreToolUse ??= []);
-  const owned = entries.filter((entry) => (entry.hooks ?? []).some((hook) => hook.command === DENY_HOOK_COMMAND));
-  if (owned.length === 1 && owned[0].matcher === matcher && owned[0].hooks.length === 1) return;
+  const owned = entries.filter((entry) => (entry.hooks ?? []).some((hook) => ownsDenyHook(hook.command)));
+  if (owned.length === 1 && owned[0].matcher === matcher && owned[0].hooks.length === 1 && owned[0].hooks[0].command === DENY_HOOK_COMMAND) return;
   settings.hooks.PreToolUse = entries.filter((entry) => !owned.includes(entry));
   settings.hooks.PreToolUse.push({ matcher, hooks: [{ type: "command", command: DENY_HOOK_COMMAND }] });
   writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`);

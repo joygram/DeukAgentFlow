@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,15 @@ import { endingLiveReason } from './persona-ending-live.mjs';
 import { middleDotReason } from './middle-dot.mjs';
 
 const SHEET = join(dirname(dirname(fileURLToPath(import.meta.url))), 'deny-rules.json');
+// Per-user overrides by rule id. The package never ships or overwrites this file.
+const LOCAL_SHEET = join(dirname(SHEET), 'deny-rules.local.json');
+
+function rules() {
+  const sheet = JSON.parse(readFileSync(SHEET, 'utf8'));
+  if (!existsSync(LOCAL_SHEET)) return sheet;
+  const local = new Map(JSON.parse(readFileSync(LOCAL_SHEET, 'utf8')).map((rule) => [rule.id, rule]));
+  return sheet.map((rule) => ({ ...rule, ...(local.get(rule.id) ?? {}) }));
+}
 
 const GIT_MESSAGES = {
   restore: '워킹트리 파일 원복은 미커밋 작업을 통째로 소실시킵니다 — 금지(사용자 허락 필요). git checkout <path>/./-- , git restore <path>, git reset --hard 는 차단됩니다. 되돌리려면 파일을 통째 checkout하지 말고 Edit로 그 줄만 원복하세요. 스테이징만 되돌리려면 git restore --staged (워킹트리 보존).',
@@ -405,8 +414,7 @@ function contextOf(raw) {
 
 export function denyReason(raw, only = null) {
   const ctx = contextOf(raw);
-  const sheet = JSON.parse(readFileSync(SHEET, 'utf8'));
-  for (const rule of sheet) {
+  for (const rule of rules()) {
     if (only ? rule.id !== only : !(rule.on && rule.tools.includes(ctx.tool))) continue;
     const check = CHECKS[rule.id];
     if (!check) continue;

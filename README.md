@@ -17,9 +17,6 @@ AI collaboration through tickets, skills, roles and persona
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deuklab.com/agent-flow/">Website</a>
 <!-- DEUKI-HEADER:END -->
 
-[![AI agents use skills and share one verified ticket](https://deuklab.com/assets/deuki-agent-flow.png)](https://deuklab.com/agent-flow/)
-
-
 - **Installing is the only barrier** = nothing to memorize; the installed agent runs tickets, checks and handoffs on its own.
 - **Deuk Agent Flow** = an AI coding workflow connecting tickets, skills, roles and persona.
 - Goal = fewer unnecessary edits, missed checks and lost handoffs between conversations.
