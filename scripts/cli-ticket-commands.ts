@@ -1,5 +1,5 @@
 import { parseHeading,stripLeadingHashes } from "./markdown-headings.js";
-import { existsSync,mkdirSync,readdirSync,readFileSync,rmSync,statSync,unlinkSync,writeFileSync } from "fs";
+import { existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync } from "fs";
 import { basename,dirname,join,relative,resolve,sep } from "path";
 import { summarizeDocHealth } from "./cli-doc-commands.js";
 import { buildCodingStep } from "./cli-coding-step.js";
@@ -121,7 +121,7 @@ skillsForStateName,
 TICKET_WORKFLOW
 } from "./ticket-workflow.js";
 
-const MAX_OPEN_TICKETS = 20;
+const INACTIVE_TICKET_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const PACKAGE_ROOT = resolvePackageRoot({ fromUrl: import.meta.url });
 
 
@@ -2100,46 +2100,25 @@ function oldestFirst(a, b) {
   return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
 }
 
-function selectOpenLimitCandidates(indexJson) {
-  const openRows = (indexJson.entries || []).filter(isOpenTicketEntry);
-  const overflow = openRows.length - MAX_OPEN_TICKETS;
-  if (overflow <= 0) return [];
-
-  const currentActiveId = indexJson.activeTicketId;
-  const openCandidates = openRows
-    .filter(e => e.id !== currentActiveId)
-    .sort(oldestFirst);
-  const lastResort = openRows
-    .filter(e => e.id === currentActiveId)
-    .sort(oldestFirst);
-
-  return [...openCandidates, ...lastResort].slice(0, overflow);
-}
-
-function buildOpenTicketLimitError(indexJson) {
-  const openRows = (indexJson.entries || []).filter(isOpenTicketEntry);
-  if (openRows.length <= MAX_OPEN_TICKETS) return null;
-
-  const candidates = selectOpenLimitCandidates(indexJson);
-  const lines = [
-    `flow:[OPEN TICKET LIMIT] Open tickets: ${openRows.length}/${MAX_OPEN_TICKETS}.`,
-    "Ticket creation was cancelled so open tickets do not exceed the limit.",
-    "End the finished ones or discard the ones no longer needed, then create the ticket again.",
-    "",
-    "Commands:",
-    "  agent-flow ticket list --workspace <id>",
-    "  agent-flow ticket move --id <ticket-id> --workspace <id> --to end ...",
-    "  agent-flow ticket discard --id <ticket-id> --workspace <id> --confirm-discard",
-    "",
-    "Oldest open tickets:"
-  ];
-
-  for (const entry of candidates.slice(0, 10)) {
-    const title = String(entry.title || entry.id || "").replace(/(\n|\\n)+/g, " ").slice(0, 80);
-    lines.push(`  - ${entry.id} | ${entry.status || "open"} | ${entry.createdAt || "-"} | ${title}`);
+function archiveInactiveTickets(cwd, ticketDir, index, opts) {
+  if (opts.dryRun) return false;
+  const cutoff = Date.now() - INACTIVE_TICKET_AGE_MS;
+  let moved = false;
+  for (const entry of index.entries) {
+    if (!isOpenTicketEntry(entry) || entry.id === index.activeTicketId ||
+        !(Date.parse(entry.updatedAt) <= cutoff)) continue;
+    try {
+      const source = resolveTicketEntryOrComputedPath(cwd, entry);
+      const target = getArchiveDestination(ticketDir, entry, basename(source));
+      if (statSync(source).mtimeMs > cutoff || existsSync(target.newAbsPath)) continue;
+      mkdirSync(target.archiveDir, { recursive: true });
+      renameSync(source, target.newAbsPath);
+      moved = true;
+    } catch (err) {
+      console.warn(`[AUTO-ARCHIVE] skipped ${entry.id}: ${err.message}`);
+    }
   }
-
-  return lines.join("\n");
+  return moved;
 }
 
 function titleKeysForEntry(entry: Record<string, any> = {}) {
@@ -2462,18 +2441,6 @@ export async function runTicketCreate(opts) {
     return;
   }
 
-  // 구현 중이거나 QA 를 기다리는 티켓을 둔 채 새 티켓으로 넘어가지 않는다. 먼저 QA 를 거쳐 닫는다.
-  const pendingTickets = (loadTicketIndex(opts).entries || [])
-    .filter(e => isLiveTicketEntry(e) && [2, 3].includes(Number(e.phase || 1)));
-  if (pendingTickets.length > 0) {
-    throw new Error([
-      "[CREATE BLOCKED] 끝내지 않은 티켓이 있다. 새 티켓을 만들기 전에 먼저 닫는다:",
-      ...pendingTickets.map(e => `  - ${e.id} (phase${e.phase})`),
-      "닫는 길: phase3 에서 `agent-flow ticket verify --id <id>` 로 검증한 뒤 `ticket move --id <id> --phase 4`.",
-      "검증하지 않고 닫는다면 `ticket move --id <id> --phase 4 --unverified \"<사유>\"` — 미검증과 사유가 그대로 보고된다."
-    ].join("\n"));
-  }
-
   const inferred = opts.ref ? inferRefTitleAndTopic(opts) : null;
   const group = toSlug(opts.group || "main");
 
@@ -2608,30 +2575,6 @@ export async function runTicketCreate(opts) {
         });
       }
 
-      if (opts.dryRun) {
-        const simulatedIndexJson = {
-          ...indexJson,
-          entries: [
-            ...(indexJson.entries || []),
-            {
-              id: ticketId,
-              title: finalTitle,
-              group,
-              project: opts.project || "global",
-              createdAt: new Date().toISOString(),
-              path,
-              source,
-              status: "open"
-            }
-          ]
-        };
-        // 상한을 넘으면 만들지 않고 알린다. 열린 티켓을 대신 지워 주지 않는다 — 닫기와 폐기는 명시 명령으로만.
-        const limitError = buildOpenTicketLimitError(simulatedIndexJson);
-        if (limitError) {
-          throw new Error(limitError);
-        }
-      }
-
       appendTicketEntry(opts.workspaceRoot, {
         id: ticketId,
         title: finalTitle, group, project: opts.project || "global",
@@ -2647,6 +2590,7 @@ export async function runTicketCreate(opts) {
     }
 
     if (!opts.dryRun) {
+      archiveInactiveTickets(opts.workspaceRoot, ticketDir, indexJson, opts);
       const linkedPrev = updatePreviousTicketRef(opts.workspaceRoot, prevTicketEntry, ticketId);
       if (linkedPrev && !isCompactTicketOutput(opts)) {
         console.log(`Linked to previous ticket: ${linkedPrev}`);
@@ -2763,12 +2707,16 @@ export async function runTicketList(opts) {
   }
   // 열린 티켓만 보여주는 기본 목록은 보관함을 읽지 않는다. 보관분, 전체 수, project 필터가 필요한 호출만 전체를 읽는다.
   const liveOnly = !opts.all && !opts.archived && !opts.withTotal && !opts.project;
-  const index = readTicketIndexJson(opts.workspaceRoot, {
+  const listOptions = {
     activeOnly: liveOnly,
     includeArchive: Boolean(opts.withTotal),
     archiveDetail: Boolean(opts.all || opts.archived || opts.project)
-  });
-    let rows = index.entries;
+  };
+  let index = readTicketIndexJson(opts.workspaceRoot, listOptions);
+  if (archiveInactiveTickets(opts.workspaceRoot, ticketDir, index, opts)) {
+    index = readTicketIndexJson(opts.workspaceRoot, listOptions);
+  }
+  let rows = index.entries;
 
   if (opts.active) {
     rows = rows.filter(e => isLiveTicketEntry(e));

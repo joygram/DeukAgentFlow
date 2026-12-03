@@ -1,6 +1,6 @@
 {
   "name": "deuk-agent-flow",
-  "version": "5.2.722",
+  "version": "5.2.723",
   "description": "Ticket workflow for AI coding agents: scope-locked edits, evidence-gated completion and handoff across sessions and clients, with skills, roles and persona.",
   "keywords": [
     "agent-flow",
