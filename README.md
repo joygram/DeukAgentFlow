@@ -17,68 +17,13 @@ AI collaboration through tickets, skills, roles and persona
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deuklab.com/agent-flow/">Website</a>
 <!-- DEUKI-HEADER:END -->
 
-- **Installing is the only barrier** = nothing to memorize; the installed agent runs tickets, checks and handoffs on its own.
-- **Deuk Agent Flow** = an AI coding workflow connecting tickets, skills, roles and persona.
-- Goal = fewer unnecessary edits, missed checks and lost handoffs between conversations.
-- Core = the same way of working and the same ticket, whether you use Claude, Codex or another client.
+## Why is Agent Flow needed in the AI era?
 
-## Get started
+Ask a coding agent to “fix login” and it can start editing immediately. The request leaves two questions open. Which login path may change? What result would show that the fix works? With Agent Flow, the user and agent agree on **scope and completion criteria** up front, then record what they actually checked in the same ticket.
 
-- Requirements = Node.js 20+, npm and a supported agent client.
-- Verified = tested in real use on Claude Code and Codex.
-- Caution = Antigravity sometimes does not follow through on instructions.
+Suppose the fix covers signing in again after a session expires. The agent checks that signing in returns the user to the original page. If the plan also calls for checking social login and nobody has run that check yet, the ticket keeps it open. Whoever picks up the next session can start there.
 
-```bash
-npm install -g deuk-agent-flow
-agent-flow init
-```
-
-1. Run `init` from the project root → choose your agent clients.
-2. Tell your agent “Create a ticket” → the agent writes scope, plan and completion criteria.
-3. Review the plan, reply “approved” → the agent implements, verifies and reports.
-4. When things drift = just invoke the two skills below.
-
-- Next session = “Continue the current ticket”.
-
-### Update
-
-```bash
-npm install -g deuk-agent-flow@latest
-agent-flow --version
-agent-flow init
-```
-
-- Rerun `init` in each project: rules and skills move to the new version.
-- Releases: [GitHub releases](https://github.com/joygram/DeukAgentFlow/releases).
-
-## When things drift
-
-| Symptom | Invoke | What it does |
-|---|---|---|
-| Forgets rules or scope, wanders off | “Run rule-reload” | Rereads project rules and design docs, then resumes the task |
-| Tone or persona slips | “Call persona-maid again” | Rereads persona guidance and restores the tone |
-
-- Both drifting = invoke both in a row.
-
-## Learn more
-
-<details>
-<summary>What is different · Why · Research</summary>
-
-### What is different
-
-| Approach | Scope retention | Completion judgment | Handoff between sessions |
-|---|---|---|---|
-| Direct chat instructions | Repeated by the user | Agent self-report | Lost at session end |
-| One AGENTS.md / CLAUDE.md | Static; diluted as it grows | Agent self-report | Manual notes |
-| Client planning mode | Within one session | Agent self-report | Lost at session end |
-| Deuk Agent Flow | Fixed ticket Scope and APC | Close after evidence slots | Kept in `~/.deuk/tickets/` |
-
-- Planning modes = Claude Code, Codex `/plan`, Cursor Plan Mode, Copilot Plan agent; pre-execution approval is shared.
-- Difference = scope re-injected after approval, close refused without evidence, same ticket across clients.
-- Combined use = keep the planning mode on while working on an AgentFlow ticket.
-
-### Why
+## What research says about agent failures
 
 | Observed problem | Study | AgentFlow response |
 |---|---|---|
@@ -96,6 +41,21 @@ agent-flow init
 [agentsmd]: https://arxiv.org/abs/2602.11988
 [lost]: https://arxiv.org/abs/2307.03172
 [impaired]: https://arxiv.org/abs/2607.26375
+
+## What is different
+
+| Approach | Scope retention | Completion judgment | Handoff between sessions |
+|---|---|---|---|
+| Direct chat instructions | Repeated by the user | Agent self-report | Lost at session end |
+| One AGENTS.md / CLAUDE.md | Static; diluted as it grows | Agent self-report | Manual notes |
+| Client planning mode | Within one session | Agent self-report | Lost at session end |
+| Deuk Agent Flow | Fixed ticket Scope and APC | Close after evidence slots | Kept in `~/.deuk/tickets/` |
+
+- Planning modes = Claude Code, Codex `/plan`, Cursor Plan Mode, Copilot Plan agent; pre-execution approval is shared.
+- Difference = scope re-injected after approval, close refused without evidence, same ticket across clients.
+- Combined use = keep the planning mode on while working on an AgentFlow ticket.
+
+## From request to verified handoff
 
 <!-- DEUKI-FLOW:START -->
 ### How skills steer agent behavior
@@ -126,7 +86,37 @@ agent-flow init
 - Figures belong to the cited experiments, not Deuk Agent Flow measurements.
 <!-- DEUKI-FLOW:END -->
 
-</details>
+## When to use it
+
+- A narrowly scoped fix where the reviewer needs to see what changed and which check passed.
+- A task that starts in one client and continues in another after plan approval.
+
+## Get started
+
+- Requirements = Node.js 20+, npm and a supported agent client.
+- Verified = tested in real use on Claude Code and Codex.
+
+```bash
+npm install -g deuk-agent-flow
+agent-flow init
+```
+
+1. Run `init` from the project root → choose your agent clients.
+2. Tell your agent “Create a ticket” → the agent writes scope, plan and completion criteria.
+3. Review the plan, reply “approved” → the agent implements, verifies and reports.
+
+- Next session = “Continue the current ticket”.
+
+## Update
+
+```bash
+npm install -g deuk-agent-flow@latest
+agent-flow --version
+agent-flow init
+```
+
+- Rerun `init` in each project: rules and skills move to the new version.
+- Releases: [GitHub releases](https://github.com/joygram/DeukAgentFlow/releases).
 
 ## Components
 
@@ -155,6 +145,15 @@ agent-flow skill expose --platform codex --skill safe-refactor
 - Exposure platforms = claude, codex, cursor, copilot, antigravity.
 - Removal = `skill unexpose`, then `skill remove`; use the CLI instead of deleting deployed files.
 
+## When things drift
+
+| Symptom | Invoke | What it does |
+|---|---|---|
+| Forgets rules or scope, wanders off | “Run rule-reload” | Rereads project rules and design docs, then resumes the task |
+| Tone or persona slips | “Call persona-maid again” | Rereads persona guidance and restores the tone |
+
+- Both drifting = invoke both in a row.
+
 ## Documentation
 
 | Document | Purpose |
@@ -165,4 +164,8 @@ agent-flow skill expose --platform codex --skill safe-refactor
 | [Architecture](docs/public/architecture/architecture.md) | State, rules, storage |
 | [Principles](docs/public/principles/principles.md) | Collaboration goals, evidence, change policy |
 
-- [VS Code extension](vscode-extension/README.md) · License Apache-2.0 · Built by joygram with AI-assisted development.
+- [VS Code extension](vscode-extension/README.md)
+
+## License
+
+[Apache-2.0](LICENSE) · Built by joygram with AI-assisted development.

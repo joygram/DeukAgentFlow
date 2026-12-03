@@ -17,68 +17,13 @@
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deuklab.com/ko/agent-flow/">웹</a>
 <!-- DEUKI-HEADER:END -->
 
-- **진입장벽은 설치뿐** = 규칙·절차를 기억할 필요 없음; 설치된 에이전트가 티켓·검증·인계를 알아서 진행.
-- **Deuk Agent Flow** = 티켓·스킬·역할·페르소나를 연결하는 AI 코딩 협업 워크플로우.
-- 목표 = 과잉 수정·확인 누락·대화 사이 인계 손실 감소.
-- 핵심 = Claude·Codex 등 클라이언트가 바뀌어도 같은 작업 방식·같은 티켓 유지.
+## AI 시대에 Agent Flow가 왜 필요한가?
 
-## 바로 시작
+AI에게 “로그인 오류를 고쳐줘”라고 하면 곧바로 코드 수정을 시작할 수 있습니다. 하지만 어느 로그인 경로를 바꿔도 되는지, 무엇을 확인해야 수리가 끝나는지는 그 한마디로 알기 어렵습니다. Agent Flow에서는 사람과 에이전트가 **수정 범위와 완료 조건**을 먼저 정하고, 실제로 확인한 결과를 같은 티켓에 기록합니다.
 
-- 요구 환경 = Node.js 20 이상·npm·지원 에이전트 클라이언트.
-- 검증 완료 = Claude Code·Codex에서 실제 사용 검증.
-- 주의 = Antigravity는 지시를 잘 이행하지 않는 경우가 있음.
+예를 들어 만료된 세션에서 다시 로그인하는 경로만 수정하기로 했다면, 원래 페이지로 돌아가는지 직접 확인합니다. 소셜 로그인도 점검하기로 했지만 아직 실행하지 못했다면 그 항목은 미검증으로 남깁니다. 다음 세션의 담당자는 티켓을 열고 소셜 로그인 점검부터 이어갈 수 있습니다.
 
-```bash
-npm install -g deuk-agent-flow
-agent-flow init
-```
-
-1. 프로젝트 루트에서 `init` → 사용할 에이전트 클라이언트 선택.
-2. 에이전트에게 “티켓 만들어줘” → 범위·계획·완료 조건을 에이전트가 작성.
-3. 계획 확인 후 “승인” → 구현·검증·완료 보고까지 에이전트가 진행.
-4. 흐트러질 때 = 아래 두 스킬 호출만 하면 됨.
-
-- 다음 세션 = “현재 티켓 이어서 진행”.
-
-### 업데이트
-
-```bash
-npm install -g deuk-agent-flow@latest
-agent-flow --version
-agent-flow init
-```
-
-- `init` 재실행 = 프로젝트마다 규칙과 스킬을 새 버전으로 갱신.
-- 릴리스 = [GitHub 릴리스](https://github.com/joygram/DeukAgentFlow/releases).
-
-## 흐트러질 때
-
-| 증상 | 호출 | 하는 일 |
-|---|---|---|
-| 규칙·범위를 잊고 딴 길로 감 | “rule-reload 해줘” | 프로젝트 룰·설계 정본을 다시 읽고 하던 일 이어감 |
-| 말투·페르소나가 풀림 | “persona-maid 다시 불러” | 페르소나 지침을 다시 읽고 말투 복구 |
-
-- 둘 다 흐트러지면 = 두 개 연달아 호출.
-
-## 더 알아보기
-
-<details>
-<summary>무엇이 다른가 · 왜 필요한가 · 연구 근거</summary>
-
-### 무엇이 다른가
-
-| 방식 | 범위 유지 | 완료 판정 | 대화 사이 인계 |
-|---|---|---|---|
-| 채팅으로 바로 지시 | 요청마다 사람이 반복 | 에이전트 자기 보고 | 세션 종료 시 소실 |
-| AGENTS.md·CLAUDE.md 한 장 | 정적 문서; 길수록 희석 | 에이전트 자기 보고 | 수동 기록 |
-| 클라이언트 플래닝 모드 | 해당 세션 안에서만 | 에이전트 자기 보고 | 세션 종료 시 소실 |
-| Deuk Agent Flow | 티켓 Scope·APC 고정 | 근거 슬롯 충족 후 close | `~/.deuk/tickets/` 보존 |
-
-- 플래닝 모드 = Claude Code·Codex `/plan`·Cursor Plan Mode·Copilot Plan agent; 실행 전 승인은 공통.
-- 차이 = 승인 이후 범위 재주입·근거 없는 close 거부·클라이언트 간 같은 티켓 인계.
-- 병행 = 플래닝 모드를 켠 채 AgentFlow 티켓 위에서 사용.
-
-### 왜 필요한가
+## 연구에서 본 에이전트의 실패 원인
 
 | 관측된 문제 | 연구 | AgentFlow 대응 |
 |---|---|---|
@@ -96,6 +41,21 @@ agent-flow init
 [agentsmd]: https://arxiv.org/abs/2602.11988
 [lost]: https://arxiv.org/abs/2307.03172
 [impaired]: https://arxiv.org/abs/2607.26375
+
+## 무엇이 다른가
+
+| 방식 | 범위 유지 | 완료 판정 | 대화 사이 인계 |
+|---|---|---|---|
+| 채팅으로 바로 지시 | 요청마다 사람이 반복 | 에이전트 자기 보고 | 세션 종료 시 소실 |
+| AGENTS.md·CLAUDE.md 한 장 | 정적 문서; 길수록 희석 | 에이전트 자기 보고 | 수동 기록 |
+| 클라이언트 플래닝 모드 | 해당 세션 안에서만 | 에이전트 자기 보고 | 세션 종료 시 소실 |
+| Deuk Agent Flow | 티켓 Scope·APC 고정 | 근거 슬롯 충족 후 close | `~/.deuk/tickets/` 보존 |
+
+- 플래닝 모드 = Claude Code·Codex `/plan`·Cursor Plan Mode·Copilot Plan agent; 실행 전 승인은 공통.
+- 차이 = 승인 이후 범위 재주입·근거 없는 close 거부·클라이언트 간 같은 티켓 인계.
+- 병행 = 플래닝 모드를 켠 채 AgentFlow 티켓 위에서 사용.
+
+## 요청에서 검증과 인계까지
 
 <!-- DEUKI-FLOW:START -->
 ### 스킬로 에이전트의 행동을 교정하는 흐름
@@ -126,7 +86,37 @@ agent-flow init
 - 위 수치 = 각 논문의 실험 결과; Deuk Agent Flow 자체 측정치와 구분.
 <!-- DEUKI-FLOW:END -->
 
-</details>
+## 활용 상황
+
+- 특정 함수만 고친 뒤 변경 범위와 검증 결과를 리뷰할 때
+- 한 클라이언트에서 계획을 승인하고 다른 클라이언트에서 구현을 이어갈 때
+
+## 바로 시작
+
+- 요구 환경 = Node.js 20 이상·npm·지원 에이전트 클라이언트.
+- 검증 완료 = Claude Code·Codex에서 실제 사용 검증.
+
+```bash
+npm install -g deuk-agent-flow
+agent-flow init
+```
+
+1. 프로젝트 루트에서 `init` → 사용할 에이전트 클라이언트 선택.
+2. 에이전트에게 “티켓 만들어줘” → 범위·계획·완료 조건을 에이전트가 작성.
+3. 계획 확인 후 “승인” → 구현·검증·완료 보고까지 에이전트가 진행.
+
+- 다음 세션 = “현재 티켓 이어서 진행”.
+
+## 업데이트
+
+```bash
+npm install -g deuk-agent-flow@latest
+agent-flow --version
+agent-flow init
+```
+
+- `init` 재실행 = 프로젝트마다 규칙과 스킬을 새 버전으로 갱신.
+- 릴리스 = [GitHub 릴리스](https://github.com/joygram/DeukAgentFlow/releases).
 
 ## 구성
 
@@ -155,14 +145,28 @@ agent-flow skill expose --platform codex --skill safe-refactor
 - 노출 플랫폼 = claude·codex·cursor·copilot·antigravity.
 - 해제 = `skill unexpose` 후 `skill remove`; 배포 파일 직접 삭제 대신 CLI 사용.
 
+## 흐트러질 때
+
+| 증상 | 호출 | 하는 일 |
+|---|---|---|
+| 규칙·범위를 잊고 딴 길로 감 | “rule-reload 해줘” | 프로젝트 룰·설계 정본을 다시 읽고 하던 일 이어감 |
+| 말투·페르소나가 풀림 | “persona-maid 다시 불러” | 페르소나 지침을 다시 읽고 말투 복구 |
+
+- 둘 다 흐트러지면 = 두 개 연달아 호출.
+
 ## 문서
 
 | 문서 | 용도 |
 |---|---|
+| [AI 시대의 Agent Flow에 대해서](docs/public/principles/agent-flow-in-the-ai-era.ko.md) | 티켓이 필요한 이유와 로그인 오류 수정 사례 |
 | [사용 가이드](docs/public/guides/usage-guide.ko.md) | 설치·업데이트·일상 사용 |
 | [작동 방식](docs/public/guides/how-it-works.ko.md) | 흐름·저장소·역할·인계 |
 | [스킬 가이드](docs/public/guides/skills-guide.ko.md) | 행동 교정·설치·노출·페르소나 |
 | [설계](docs/public/architecture/architecture.ko.md) | 상태·규칙·저장소 |
 | [원칙](docs/public/principles/principles.ko.md) | 협업 목표·근거·변경 기준 |
 
-- [VS Code 확장](vscode-extension/README.md) · 라이선스 Apache-2.0 · 제작 joygram·AI 협업 개발.
+- [VS Code 확장](vscode-extension/README.md)
+
+## 라이선스
+
+[Apache-2.0](LICENSE) · 제작 joygram · AI 협업 개발.
