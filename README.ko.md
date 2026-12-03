@@ -17,6 +17,8 @@
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deuklab.com/ko/agent-flow/">웹</a>
 <!-- DEUKI-HEADER:END -->
 
+**바로 사용해 보고 싶으신 분?** 👉 [설치 방법으로 가요](#바로-시작)
+
 ## AI 시대에 Agent Flow가 왜 필요한가?
 
 AI에게 “로그인 오류를 고쳐줘”라고 하면 곧바로 코드 수정을 시작할 수 있습니다. 하지만 어느 로그인 경로를 바꿔도 되는지, 무엇을 확인해야 수리가 끝나는지는 그 한마디로 알기 어렵습니다. Agent Flow에서는 사람과 에이전트가 **수정 범위와 완료 조건**을 먼저 정하고, 실제로 확인한 결과를 같은 티켓에 기록합니다.
@@ -94,16 +96,18 @@ AI에게 “로그인 오류를 고쳐줘”라고 하면 곧바로 코드 수�
 ## 바로 시작
 
 - 요구 환경 = Node.js 20 이상·npm·지원 에이전트 클라이언트.
-- 검증 완료 = Claude Code·Codex에서 실제 사용 검증.
+- Claude Code, Codex, Antigravity에서 사용할 수 있습니다. 프로젝트를 초기화하면 선택한 클라이언트에 공통 스킬이 설치됩니다.
+
+전역 설치는 한 번만 하면 됩니다. 아래의 `project`를 실제 프로젝트 폴더 경로로 바꾸고, `init`에서 사용할 에이전트 클라이언트를 선택하세요.
 
 ```bash
 npm install -g deuk-agent-flow
+cd project
 agent-flow init
 ```
 
-1. 프로젝트 루트에서 `init` → 사용할 에이전트 클라이언트 선택.
-2. 에이전트에게 “티켓 만들어줘” → 범위·계획·완료 조건을 에이전트가 작성.
-3. 계획 확인 후 “승인” → 구현·검증·완료 보고까지 에이전트가 진행.
+1. 에이전트에게 “티켓 만들어줘” → 범위·계획·완료 조건을 에이전트가 작성.
+2. 계획 확인 후 “승인” → 구현·검증·완료 보고까지 에이전트가 진행.
 
 - 다음 세션 = “현재 티켓 이어서 진행”.
 

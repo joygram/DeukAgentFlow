@@ -4,10 +4,11 @@
 ## Install
 
 - Requirements = Node.js 20+, npm and a supported agent client.
-- Install and initialize from the project root; connect rule pointers to selected clients.
+- Install the CLI globally once. Works with Claude Code, Codex and Antigravity. Project initialization installs the shared skills for the clients you select. Replace `project` with your project folder, then select your agent clients when `init` prompts you.
 
 ```bash
 npm install -g deuk-agent-flow
+cd project
 agent-flow init
 ```
 

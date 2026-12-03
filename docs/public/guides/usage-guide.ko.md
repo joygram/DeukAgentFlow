@@ -4,10 +4,11 @@
 ## 설치
 
 - 환경 = Node.js 20 이상·npm·지원 에이전트 클라이언트.
-- 프로젝트 루트에서 설치·초기화; 선택한 클라이언트에 규칙 포인터 연결.
+- 전역 설치는 한 번만 하면 됩니다. Claude Code, Codex, Antigravity에서 사용할 수 있습니다. 프로젝트를 초기화하면 선택한 클라이언트에 공통 스킬이 설치됩니다. 아래의 `project`를 실제 프로젝트 폴더 경로로 바꾸고, `init`에서 사용할 에이전트 클라이언트를 선택하세요.
 
 ```bash
 npm install -g deuk-agent-flow
+cd project
 agent-flow init
 ```
 

@@ -17,6 +17,8 @@ AI collaboration through tickets, skills, roles and persona
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deuklab.com/agent-flow/">Website</a>
 <!-- DEUKI-HEADER:END -->
 
+**Want to try it now?** 👉 [Go to the installation steps](#get-started)
+
 ## Why is Agent Flow needed in the AI era?
 
 Ask a coding agent to “fix login” and it can start editing immediately. The request leaves two questions open. Which login path may change? What result would show that the fix works? With Agent Flow, the user and agent agree on **scope and completion criteria** up front, then record what they actually checked in the same ticket.
@@ -94,16 +96,18 @@ Suppose the fix covers signing in again after a session expires. The agent check
 ## Get started
 
 - Requirements = Node.js 20+, npm and a supported agent client.
-- Verified = tested in real use on Claude Code and Codex.
+- Works with Claude Code, Codex and Antigravity. Project initialization installs the shared skills for the clients you select.
+
+Install the CLI globally once. Replace `project` with your project folder, then select your agent clients when `init` prompts you.
 
 ```bash
 npm install -g deuk-agent-flow
+cd project
 agent-flow init
 ```
 
-1. Run `init` from the project root → choose your agent clients.
-2. Tell your agent “Create a ticket” → the agent writes scope, plan and completion criteria.
-3. Review the plan, reply “approved” → the agent implements, verifies and reports.
+1. Tell your agent “Create a ticket” → the agent writes scope, plan and completion criteria.
+2. Review the plan, reply “approved” → the agent implements, verifies and reports.
 
 - Next session = “Continue the current ticket”.
 
