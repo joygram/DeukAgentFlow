@@ -17,7 +17,20 @@ AI collaboration through tickets, skills, roles and persona
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.ko.md">한국어</a> · <a href="https://deuklab.com/agent-flow/">Website</a>
 <!-- DEUKI-HEADER:END -->
 
-**Want to try it now?** 👉 [Go to the installation steps](#get-started)
+## TL;DR
+
+Start in your project folder. Install Agent Flow, then tell your agent what you need and ask it to **create a ticket**.
+
+```bash
+npm install -g deuk-agent-flow
+agent-flow init
+```
+
+Select your agent client when prompted. Setup requires Node.js 20+ and npm.
+
+> After my session expires, signing in again should return me to the original page. Create a ticket for this.
+
+Review the proposed scope and completion criteria, then reply “approved” to start implementation and verification. [Skill installation and management guide](docs/public/guides/skills-guide.md)
 
 ## Why is Agent Flow needed in the AI era?
 
@@ -93,24 +106,6 @@ Suppose the fix covers signing in again after a session expires. The agent check
 - A narrowly scoped fix where the reviewer needs to see what changed and which check passed.
 - A task that starts in one client and continues in another after plan approval.
 
-## Get started
-
-- Requirements = Node.js 20+, npm and a supported agent client.
-- Works with Claude Code, Codex and Antigravity. Project initialization installs the shared skills for the clients you select.
-
-Install the CLI globally once. Replace `project` with your project folder, then select your agent clients when `init` prompts you.
-
-```bash
-npm install -g deuk-agent-flow
-cd project
-agent-flow init
-```
-
-1. Tell your agent “Create a ticket” → the agent writes scope, plan and completion criteria.
-2. Review the plan, reply “approved” → the agent implements, verifies and reports.
-
-- Next session = “Continue the current ticket”.
-
 ## Update
 
 ```bash
@@ -136,18 +131,6 @@ agent-flow init
 - After correction = flinch → recover → fix at once; code, documents and evidence stay neutral.
 - Storage = `~/.deuk/tickets/{workspace-uuid}/`; workspace selected with CLI `--workspace`.
 - VS Code panel = ticket inspection, workspace switching, handoff copying and skill controls.
-
-## Apply a skill
-
-```bash
-agent-flow skill list
-agent-flow skill add --skill safe-refactor
-agent-flow skill expose --platform codex --skill safe-refactor
-```
-
-- Optional persona = `agent-flow skill add --skill persona-maid`.
-- Exposure platforms = claude, codex, cursor, copilot, antigravity.
-- Removal = `skill unexpose`, then `skill remove`; use the CLI instead of deleting deployed files.
 
 ## When things drift
 

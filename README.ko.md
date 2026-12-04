@@ -17,7 +17,20 @@
 <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/v/deuk-agent-flow.svg" alt="npm version" /></a> <a href="https://www.npmjs.com/package/deuk-agent-flow"><img src="https://img.shields.io/npm/dm/deuk-agent-flow.svg?label=downloads" alt="npm downloads" /></a> · <a href="README.md">English</a> · <a href="https://deuklab.com/ko/agent-flow/">웹</a>
 <!-- DEUKI-HEADER:END -->
 
-**바로 사용해 보고 싶으신 분?** 👉 [설치 방법으로 가요](#바로-시작)
+## TL;DR
+
+어디서 시작할지 모르겠다면, 프로젝트 폴더에서 설치하고 에이전트에게 **요구사항 + “티켓 만들어줘”**라고 말하세요.
+
+```bash
+npm install -g deuk-agent-flow
+agent-flow init
+```
+
+초기화할 때 사용할 클라이언트를 선택하세요. Node.js 20 이상과 npm이 필요해요.
+
+> 세션이 만료된 뒤 다시 로그인하면 원래 페이지로 돌아가게 해줘. 티켓 만들어줘.
+
+에이전트가 제안한 범위와 완료 조건을 확인하고 “승인”하면 구현과 검증을 시작해요. [스킬 설치·관리 매뉴얼](docs/public/guides/skills-guide.ko.md)
 
 ## AI 시대에 Agent Flow가 왜 필요한가?
 
@@ -93,24 +106,6 @@ AI에게 “로그인 오류를 고쳐줘”라고 하면 곧바로 코드 수�
 - 특정 함수만 고친 뒤 변경 범위와 검증 결과를 리뷰할 때
 - 한 클라이언트에서 계획을 승인하고 다른 클라이언트에서 구현을 이어갈 때
 
-## 바로 시작
-
-- 요구 환경 = Node.js 20 이상·npm·지원 에이전트 클라이언트.
-- Claude Code, Codex, Antigravity에서 사용할 수 있습니다. 프로젝트를 초기화하면 선택한 클라이언트에 공통 스킬이 설치됩니다.
-
-전역 설치는 한 번만 하면 됩니다. 아래의 `project`를 실제 프로젝트 폴더 경로로 바꾸고, `init`에서 사용할 에이전트 클라이언트를 선택하세요.
-
-```bash
-npm install -g deuk-agent-flow
-cd project
-agent-flow init
-```
-
-1. 에이전트에게 “티켓 만들어줘” → 범위·계획·완료 조건을 에이전트가 작성.
-2. 계획 확인 후 “승인” → 구현·검증·완료 보고까지 에이전트가 진행.
-
-- 다음 세션 = “현재 티켓 이어서 진행”.
-
 ## 업데이트
 
 ```bash
@@ -136,18 +131,6 @@ agent-flow init
 - 지적받은 뒤 = 위축 → 회복 → 즉시 수정; 코드·문서·근거는 중립 문체 유지.
 - 저장 = `~/.deuk/tickets/{workspace-uuid}/`; 워크스페이스는 CLI `--workspace`로 지정.
 - VS Code 패널 = 티켓 조회·워크스페이스 전환·인계 복사·스킬 제어.
-
-## 스킬 적용
-
-```bash
-agent-flow skill list
-agent-flow skill add --skill safe-refactor
-agent-flow skill expose --platform codex --skill safe-refactor
-```
-
-- 선택형 페르소나 = `agent-flow skill add --skill persona-maid`.
-- 노출 플랫폼 = claude·codex·cursor·copilot·antigravity.
-- 해제 = `skill unexpose` 후 `skill remove`; 배포 파일 직접 삭제 대신 CLI 사용.
 
 ## 흐트러질 때
 
